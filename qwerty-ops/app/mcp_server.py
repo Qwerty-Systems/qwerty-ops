@@ -1,0 +1,158 @@
+"""MCP server exposing qwerty-ops as tools for an agent (Hermes, Claude
+Desktop, Claude Code, etc). Mirrors jobpipe's approach: one tool per
+action, thin wrappers over app.models.
+
+Run (stdio):   python -m app.mcp_server
+Run (http):    python -m app.mcp_server --http   # 127.0.0.1:8901/mcp
+"""
+from __future__ import annotations
+
+import sys
+
+from mcp.server.fastmcp import FastMCP
+
+from . import models
+
+models.init_db()
+
+mcp = FastMCP("qwerty-ops")
+
+
+@mcp.tool()
+def create_idea(
+    title: str, description: str = "", target_client_type: str = "",
+    est_effort_days: float | None = None, est_cost_kes: float | None = None,
+    est_revenue_year1_kes: float | None = None,
+    market_signal: int = 5, strategic_fit: int = 5, technical_fit: int = 5,
+    notes: str = "",
+) -> dict:
+    """Record a new business idea and score its viability (0-100).
+
+    market_signal/strategic_fit/technical_fit are 0-10 estimates:
+    market_signal = evidence of real demand, strategic_fit = how well it
+    grows Qwerty Systems' story, technical_fit = how well it matches the
+    stack (Spring Boot, React/Next, Flutter, M-Pesa, AI/MCP work).
+    """
+    idea = models.Idea(
+        title=title, description=description, target_client_type=target_client_type,
+        est_effort_days=est_effort_days, est_cost_kes=est_cost_kes,
+        est_revenue_year1_kes=est_revenue_year1_kes, market_signal=market_signal,
+        strategic_fit=strategic_fit, technical_fit=technical_fit, notes=notes,
+    )
+    return models.create_idea(idea)
+
+
+@mcp.tool()
+def list_ideas(status: str | None = None) -> list[dict]:
+    """List ideas, best viability score first. status: New, Promoted, Park, or omit for all."""
+    return models.list_ideas(status)
+
+
+@mcp.tool()
+def get_idea(idea_id: str) -> dict | None:
+    """Get one idea's full record, including its viability breakdown."""
+    return models.get_idea(idea_id)
+
+
+@mcp.tool()
+def rescore_idea(idea_id: str, **fields) -> dict | None:
+    """Update an idea's inputs (any of market_signal, strategic_fit,
+    technical_fit, est_effort_days, est_cost_kes, est_revenue_year1_kes)
+    and recompute its viability score."""
+    return models.rescore_idea(idea_id, **fields)
+
+
+@mcp.tool()
+def set_idea_status(idea_id: str, status: str) -> dict | None:
+    """Set an idea's status: New, Reviewing, Park, Promoted."""
+    return models.set_idea_status(idea_id, status)
+
+
+@mcp.tool()
+def promote_idea_to_project(idea_id: str, client_name: str = "") -> dict | None:
+    """Turn a viable idea into a tracked project."""
+    idea = models.get_idea(idea_id)
+    if not idea:
+        return None
+    project = models.create_project(name=idea["title"], idea_id=idea_id, client_name=client_name)
+    models.set_idea_status(idea_id, "Promoted")
+    return project
+
+
+@mcp.tool()
+def create_project(
+    name: str, idea_id: str | None = None, client_name: str = "",
+    itflow_client_id: str = "", start_date: str = "", target_date: str = "",
+    budget_kes: float | None = None, notes: str = "",
+) -> dict:
+    """Create a project to track and plan, optionally linked to an idea
+    and/or an ITFlow client_id (see the itflow-bridge tools)."""
+    return models.create_project(
+        name=name, idea_id=idea_id, client_name=client_name,
+        itflow_client_id=itflow_client_id, start_date=start_date,
+        target_date=target_date, budget_kes=budget_kes, notes=notes,
+    )
+
+
+@mcp.tool()
+def list_projects(status: str | None = None) -> list[dict]:
+    """List projects. status: Planning, Active, On Hold, Done, or omit for all."""
+    return models.list_projects(status)
+
+
+@mcp.tool()
+def get_project(project_id: str) -> dict | None:
+    """Get a project with its tasks."""
+    return models.get_project(project_id)
+
+
+@mcp.tool()
+def set_project_status(project_id: str, status: str, note: str = "") -> dict | None:
+    """Move a project between Planning, Active, On Hold, Done."""
+    return models.set_project_status(project_id, status, note)
+
+
+@mcp.tool()
+def add_task(project_id: str, title: str, due_date: str = "", notes: str = "") -> dict | None:
+    """Add a task/milestone to a project's plan."""
+    return models.add_task(project_id, title, due_date, notes)
+
+
+@mcp.tool()
+def set_task_status(task_id: str, status: str) -> dict:
+    """Mark a task Todo, Doing, or Done."""
+    models.set_task_status(task_id, status)
+    return {"ok": True}
+
+
+@mcp.tool()
+def create_lead(name: str, source: str = "", contact: str = "", interest: str = "", notes: str = "") -> dict:
+    """Log a prospective client / lead for Qwerty Systems to pursue."""
+    return models.create_lead(name=name, source=source, contact=contact, interest=interest, notes=notes)
+
+
+@mcp.tool()
+def list_leads(status: str | None = None) -> list[dict]:
+    """List leads. status: New, Contacted, Qualified, Won, Lost, or omit for all."""
+    return models.list_leads(status)
+
+
+@mcp.tool()
+def set_lead_status(lead_id: str, status: str, itflow_client_id: str = "") -> dict | None:
+    """Update a lead's status. Pass itflow_client_id once they're created
+    as a client in ITFlow, so the lead and the ITFlow record link up."""
+    return models.set_lead_status(lead_id, status, itflow_client_id)
+
+
+@mcp.tool()
+def digest() -> dict:
+    """One snapshot of what needs attention: ideas to review, top ideas
+    to pursue, active/stale projects, open leads."""
+    return models.digest()
+
+
+if __name__ == "__main__":
+    if "--http" in sys.argv:
+        mcp.run(transport="streamable-http")
+    else:
+        mcp.run()

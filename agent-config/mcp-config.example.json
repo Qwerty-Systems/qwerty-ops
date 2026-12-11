@@ -1,0 +1,15 @@
+{
+  "_comment": "Point Hermes Desktop or Claude Desktop at all three MCP servers. stdio entries run jobpipe locally on whichever machine the agent runs on; the two http entries reach the Linode-hosted services -- swap the host for your own domain once it's behind your reverse proxy / Cloudflare.",
+  "mcpServers": {
+    "jobpipe": {
+      "command": "jobpipe-mcp",
+      "env": { "JOBPIPE_HOME": "/home/roku/.jobpipe" }
+    },
+    "qwerty-ops": {
+      "url": "https://ops.qwerty.co.ke/mcp"
+    },
+    "itflow-bridge": {
+      "url": "https://itflow-bridge.qwerty.co.ke/mcp"
+    }
+  }
+}

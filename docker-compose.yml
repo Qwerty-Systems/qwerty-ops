@@ -1,0 +1,31 @@
+# Run on the Linode box, alongside your existing ITFlow and other sites.
+# Only adds two new containers on their own ports -- nothing here touches
+# ITFlow or anything else already running. Check these ports are free
+# first: ss -tlnp | grep -E '8900|8902'
+#
+# Usage:
+#   cp .env.example .env   # fill in ITFLOW_BASE_URL and ITFLOW_API_KEY
+#   docker compose up -d --build
+
+services:
+  qwerty-ops:
+    build: ./qwerty-ops
+    container_name: qwerty-ops
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8900:8900"   # put behind your existing reverse proxy; don't expose directly
+    volumes:
+      - qwerty-ops-data:/data
+
+  itflow-bridge:
+    build: ./itflow-bridge
+    container_name: itflow-bridge
+    restart: unless-stopped
+    environment:
+      ITFLOW_BASE_URL: ${ITFLOW_BASE_URL}
+      ITFLOW_API_KEY: ${ITFLOW_API_KEY}
+    ports:
+      - "127.0.0.1:8902:8902"   # MCP over HTTP, same story: proxy it, don't expose it raw
+
+volumes:
+  qwerty-ops-data:

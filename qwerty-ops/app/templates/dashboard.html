@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>qwerty-ops</title>
+<style>
+  :root{color-scheme:dark light}
+  body{font-family:system-ui,sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem;background:#0f1115;color:#e7e9ee}
+  h1{font-size:1.3rem} h2{font-size:1.05rem;margin-top:2rem;border-bottom:1px solid #2a2d35;padding-bottom:.3rem}
+  .card{background:#171a21;border:1px solid #2a2d35;border-radius:8px;padding:.8rem 1rem;margin:.5rem 0}
+  .score{float:right;font-weight:700}
+  .pursue{color:#4ade80} .explore{color:#facc15} .park{color:#9ca3af}
+  .muted{color:#9ca3af;font-size:.9rem}
+  a{color:#7dd3fc}
+</style>
+</head>
+<body>
+<h1>Qwerty Systems · Ops</h1>
+<p class="muted">Ideas, viability, projects and leads for the business. {{ d.counts.ideas }} ideas · {{ d.counts.projects }} projects · {{ d.counts.leads }} leads.</p>
+
+<h2>Needs a decision ({{ d.ideas_to_review|length }})</h2>
+{% for i in d.ideas_to_review %}
+<div class="card"><span class="score {{ 'pursue' if i.viability_verdict=='Pursue' else ('explore' if i.viability_verdict=='Explore further' else 'park') }}">{{ i.viability_score }} · {{ i.viability_verdict }}</span>
+<b>{{ i.title }}</b><br><span class="muted">{{ i.description }}</span></div>
+{% else %}<p class="muted">Nothing new to score.</p>{% endfor %}
+
+<h2>Top ideas to pursue</h2>
+{% for i in d.top_ideas %}
+<div class="card"><span class="score pursue">{{ i.viability_score }}</span><b>{{ i.title }}</b><br><span class="muted">{{ i.target_client_type }}</span></div>
+{% else %}<p class="muted">None scored "Pursue" yet.</p>{% endfor %}
+
+<h2>Active projects ({{ d.active_projects|length }})</h2>
+{% for p in d.active_projects %}
+<div class="card"><b>{{ p.name }}</b> — {{ p.client_name or "internal" }}<br><span class="muted">target: {{ p.target_date or "-" }}</span></div>
+{% else %}<p class="muted">Nothing active.</p>{% endfor %}
+
+<h2>Open leads ({{ d.open_leads|length }})</h2>
+{% for l in d.open_leads %}
+<div class="card"><b>{{ l.name }}</b> — {{ l.status }}<br><span class="muted">{{ l.source }} · {{ l.interest }}</span></div>
+{% else %}<p class="muted">No open leads.</p>{% endfor %}
+
+<p class="muted" style="margin-top:3rem">API docs at <a href="/docs">/docs</a>.</p>
+</body>
+</html>

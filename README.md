@@ -1,0 +1,115 @@
+# qwerty-stack
+
+A thin slice across the three things you asked for, wired so they can grow
+independently: business ops (ideas → viability → projects → leads),
+career (your existing `jobpipe`), and a single agent that can see and act
+on all of it plus ITFlow. Each piece is deliberately small; deepen whichever
+one earns its keep first.
+
+## What's in here
+
+| Piece | What it is | Status |
+|---|---|---|
+| `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads. FastAPI + SQLite, a dashboard, and an MCP server. | Built this session, tests passing. |
+| `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
+| `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. |
+| `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team and MCP server. | Separate track — bring in once the above is running day to day. |
+
+ITFlow itself keeps doing what it already does (clients, billing, tickets,
+vault); nothing here replaces it.
+
+## Architecture
+
+```
+Linode (already runs ITFlow + other sites)        Your machine (heavy stuff)
+├── ITFlow                      <─ bridge reads ──┤
+├── qwerty-ops  (new, :8900)                      ├── Ollama / local models
+├── itflow-bridge  (new MCP, :8902)                ├── Hermes Desktop / Claude
+├── jobpipe UI + jobpipe-mcp                       │   Desktop (the agent you
+└── reverse proxy (Caddy/nginx you already run)    │   actually talk to)
+                                                    └── KinectSuite, Cloudflare
+                                                        Tunnel client
+```
+
+The agent (Hermes, or Claude Desktop) is the thing you talk to day to day.
+It runs wherever is convenient — most likely your own machine, since that's
+where the model inference happens — and connects out to `qwerty-ops` and
+`itflow-bridge` on the Linode box over HTTPS. `jobpipe` can run on either
+side; its daily search/scoring is light, but its CV drafting is the one
+part worth pointing at a bigger local model if you have one.
+
+**Cloudflare Tunnel** only matters in the direction something on the
+Linode box needs to reach your home machine — for example, if you want
+`jobpipe`'s scheduled daily run (on Linode) to call your local Ollama for
+drafting instead of a cloud model. If you don't need that, you don't need
+the tunnel at all for this first slice: everything above only requires
+the Linode services to be reachable from wherever the agent runs, which a
+normal HTTPS reverse-proxy entry handles.
+
+If you do want it: run `cloudflared tunnel` on your machine pointing at
+`http://localhost:11434` (Ollama), give it a hostname like
+`ollama.internal.qwerty.co.ke`, and put that in whichever `.env` needs to
+reach it. Keep it on a Cloudflare Access policy, not open to the internet.
+
+## Deploy the two new services (Linode)
+
+```bash
+cd qwerty-stack
+cp .env.example .env
+nano .env                         # ITFLOW_BASE_URL + an API key from ITFlow's Settings -> API Keys
+docker compose up -d --build
+curl localhost:8900/health        # qwerty-ops
+```
+
+Put both behind your existing reverse proxy on subdomains (e.g.
+`ops.qwerty.co.ke` → `127.0.0.1:8900`, `itflow-bridge.qwerty.co.ke` →
+`127.0.0.1:8902`), with HTTPS and ideally Cloudflare Access in front —
+these hold business data and a key into ITFlow, so don't expose them
+unauthenticated.
+
+## Wire the agent
+
+1. Install `job-pipeline-tool` (`pip install -e ".[all]"`, `jobpipe init
+   --profile seed/profile.json --hub seed/hub-data`) wherever you'll run
+   the agent.
+2. Copy `agent-config/mcp-config.example.json` into Hermes Desktop's or
+   Claude Desktop's MCP config, filling in your real subdomains.
+3. Restart the agent. It should now see tools from all three servers —
+   try "what's in my digest across ops and jobpipe" to check all three
+   respond.
+
+## Using qwerty-ops day to day
+
+- `POST /ideas` or the agent's `create_idea` tool to log an idea; it's
+  scored immediately (0–100: market signal 30%, strategic fit 20%,
+  technical fit 20%, ROI 20%, effort 10%). ≥70 = Pursue, 50–69 = Explore
+  further, <50 = Park. Treat it as a first pass, same as jobpipe's fit
+  score — rewrite the inputs once you know more.
+- `promote_idea_to_project` turns a "Pursue" idea into a tracked project
+  in one call.
+- `digest` (also the `/` dashboard) is the one-screen view: ideas waiting
+  on a decision, top ideas to pursue, active projects, open leads.
+- Leads carry an `itflow_client_id` field — once a lead becomes a real
+  client, create them in ITFlow (`itflow_create_client`) and link the
+  lead to that id with `set_lead_status`.
+
+## Suggested next rounds, once this is in daily use
+
+1. **jobpipe hosting** — get it running on a schedule (its own
+   `examples/crontab.txt` / `schedule_windows.ps1`) and its UI behind the
+   same reverse proxy, so you check it the same way as `qwerty-ops`.
+2. **ITFlow projects** — ITFlow itself has no project module, which is
+   why `qwerty-ops` has one; decide whether client-facing project status
+   should live there too, or stay agent-only for now.
+3. **KinectSuite** — bring its MCP server into the same agent config
+   once you want voice/gesture control of any of this.
+4. **A real auth story** for `qwerty-ops` and `itflow-bridge` (an API key
+   header, same pattern as ITFlow) before anything but your own agent can
+   reach them — right now they trust whatever can connect.
+
+## Tests
+
+```bash
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 5 tests
+cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
+```

@@ -1,0 +1,198 @@
+"""FastAPI app: REST API + a small server-rendered dashboard for qwerty-ops.
+
+Run: uvicorn app.api:app --host 127.0.0.1 --port 8900
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+
+from . import models
+
+models.init_db()
+
+app = FastAPI(title="qwerty-ops", version="0.1.0")
+templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+
+# ------------------------------------------------------------- schemas -----
+
+class IdeaIn(BaseModel):
+    title: str
+    description: str = ""
+    target_client_type: str = ""
+    est_effort_days: Optional[float] = None
+    est_cost_kes: Optional[float] = None
+    est_revenue_year1_kes: Optional[float] = None
+    market_signal: int = 5
+    strategic_fit: int = 5
+    technical_fit: int = 5
+    notes: str = ""
+
+
+class ProjectIn(BaseModel):
+    name: str
+    idea_id: Optional[str] = None
+    client_name: str = ""
+    itflow_client_id: str = ""
+    start_date: str = ""
+    target_date: str = ""
+    budget_kes: Optional[float] = None
+    notes: str = ""
+
+
+class TaskIn(BaseModel):
+    title: str
+    due_date: str = ""
+    notes: str = ""
+
+
+class LeadIn(BaseModel):
+    name: str
+    source: str = ""
+    contact: str = ""
+    interest: str = ""
+    notes: str = ""
+
+
+class StatusIn(BaseModel):
+    status: str
+    note: str = ""
+
+
+# --------------------------------------------------------------- ideas -----
+
+@app.post("/ideas")
+def api_create_idea(idea: IdeaIn):
+    return models.create_idea(models.Idea(**idea.model_dump()))
+
+
+@app.get("/ideas")
+def api_list_ideas(status: Optional[str] = None):
+    return models.list_ideas(status)
+
+
+@app.get("/ideas/{idea_id}")
+def api_get_idea(idea_id: str):
+    idea = models.get_idea(idea_id)
+    if not idea:
+        raise HTTPException(404, "idea not found")
+    return idea
+
+
+@app.post("/ideas/{idea_id}/rescore")
+def api_rescore_idea(idea_id: str, fields: dict):
+    idea = models.rescore_idea(idea_id, **fields)
+    if not idea:
+        raise HTTPException(404, "idea not found")
+    return idea
+
+
+@app.post("/ideas/{idea_id}/status")
+def api_idea_status(idea_id: str, body: StatusIn):
+    idea = models.set_idea_status(idea_id, body.status)
+    if not idea:
+        raise HTTPException(404, "idea not found")
+    return idea
+
+
+@app.post("/ideas/{idea_id}/promote")
+def api_promote_idea(idea_id: str, client_name: str = ""):
+    """Turn a 'Pursue' idea into a project in one step."""
+    idea = models.get_idea(idea_id)
+    if not idea:
+        raise HTTPException(404, "idea not found")
+    project = models.create_project(name=idea["title"], idea_id=idea_id, client_name=client_name)
+    models.set_idea_status(idea_id, "Promoted")
+    return project
+
+
+# ------------------------------------------------------------ projects -----
+
+@app.post("/projects")
+def api_create_project(project: ProjectIn):
+    return models.create_project(**project.model_dump())
+
+
+@app.get("/projects")
+def api_list_projects(status: Optional[str] = None):
+    return models.list_projects(status)
+
+
+@app.get("/projects/{project_id}")
+def api_get_project(project_id: str):
+    project = models.get_project(project_id)
+    if not project:
+        raise HTTPException(404, "project not found")
+    return project
+
+
+@app.post("/projects/{project_id}/status")
+def api_project_status(project_id: str, body: StatusIn):
+    project = models.set_project_status(project_id, body.status, body.note)
+    if not project:
+        raise HTTPException(404, "project not found")
+    return project
+
+
+@app.post("/projects/{project_id}/tasks")
+def api_add_task(project_id: str, task: TaskIn):
+    if not models.get_project(project_id):
+        raise HTTPException(404, "project not found")
+    return models.add_task(project_id, task.title, task.due_date, task.notes)
+
+
+@app.post("/tasks/{task_id}/status")
+def api_task_status(task_id: str, body: StatusIn):
+    models.set_task_status(task_id, body.status)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- leads ----
+
+@app.post("/leads")
+def api_create_lead(lead: LeadIn):
+    return models.create_lead(**lead.model_dump())
+
+
+@app.get("/leads")
+def api_list_leads(status: Optional[str] = None):
+    return models.list_leads(status)
+
+
+@app.post("/leads/{lead_id}/status")
+def api_lead_status(lead_id: str, body: StatusIn, itflow_client_id: str = ""):
+    lead = models.set_lead_status(lead_id, body.status, itflow_client_id)
+    if not lead:
+        raise HTTPException(404, "lead not found")
+    return lead
+
+
+# -------------------------------------------------------------- digest -----
+
+@app.get("/digest")
+def api_digest():
+    return models.digest()
+
+
+# -------------------------------------------------------------- health -----
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+# ----------------------------------------------------------- dashboard -----
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard(request: Request):
+    d = models.digest()
+    return templates.TemplateResponse(
+        "dashboard.html",
+        {"request": request, "d": d},
+    )
