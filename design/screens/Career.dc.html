@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwerty Ops · Career</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+*{box-sizing:border-box}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:18px}
+.row{display:grid;grid-template-columns:1.6fr 140px 120px 90px;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #1a2a4a;font-size:13px}
+.chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.stat{text-align:center}
+.stat .n{font-size:26px;font-weight:700;color:#64ffda}
+.stat .l{font-size:11px;color:#8892b0;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:100%;min-height:920px;display:flex;flex-wrap:wrap">
+<nav style="width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px">
+  <a href="Main.dc.html" class="navlink">Today</a>
+  <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase">Business</div>
+  <a href="Ideas.dc.html" class="navlink">Ideas</a>
+  <a href="Projects.dc.html" class="navlink">Projects</a>
+  <a href="Pipeline.dc.html" class="navlink">Pipeline</a>
+  <a href="Clients.dc.html" class="navlink">Clients</a>
+  <a href="Finance.dc.html" class="navlink">Finance</a>
+  <a href="Career.dc.html" class="navlink active" style="margin-top:8px">Career</a>
+  <a href="Lab.dc.html" class="navlink">Lab</a>
+  <a href="Approvals.dc.html" class="navlink" style="margin-top:8px">Approvals</a>
+  <a href="Agent.dc.html" class="navlink" style="margin-top:8px">Agent</a>
+  <a href="Settings.dc.html" class="navlink">Settings</a>
+</nav>
+<div style="flex:999 1 760px;min-width:0;padding:28px">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+    <h1 style="margin:0;font-size:24px;font-weight:700;flex:1">Career</h1>
+    <button type="button" style="background:transparent;border:1px solid #233554;color:#e6f1ff;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer">Run jobpipe scan</button>
+    <button type="button" style="background:#64ffda;color:#0a192f;border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">+ Log application</button>
+  </div>
+
+  <div class="card" style="display:flex;gap:28px;margin-bottom:18px;flex-wrap:wrap">
+    <div class="stat"><div class="n">30</div><div class="l">Roles scored</div></div>
+    <div class="stat"><div class="n">6</div><div class="l">Applied</div></div>
+    <div class="stat"><div class="n">2</div><div class="l">Interviewing</div></div>
+    <div class="stat"><div class="n">1</div><div class="l">Offer</div></div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="row" style="color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;border-bottom-color:#233554">
+      <span>Role</span><span>Company</span><span>Fit score</span><span>Stage</span>
+    </div>
+    <div class="row">
+      <span style="font-weight:600">Senior IT Implementation Consultant</span>
+      <span style="color:#8892b0">OpenFn</span>
+      <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">88</span>
+      <span class="chip" style="background:#3b3115;color:#f3cf6b">Interview</span>
+    </div>
+    <div class="row">
+      <span style="font-weight:600">Full Stack Developer</span>
+      <span style="color:#8892b0">Skyline (via Huston)</span>
+      <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">82</span>
+      <span class="chip" style="background:#233554;color:#8892b0">Applied</span>
+    </div>
+    <div class="row">
+      <span style="font-weight:600">DevOps Lead</span>
+      <span style="color:#8892b0">Remote SaaS co.</span>
+      <span class="chip" style="background:#3b3115;color:#f3cf6b">63</span>
+      <span class="chip" style="background:#233554;color:#8892b0">Drafting</span>
+    </div>
+    <div class="row" style="border-bottom:none">
+      <span style="font-weight:600">Platform Engineer</span>
+      <span style="color:#8892b0">Fintech, Nairobi</span>
+      <span class="chip" style="background:#1f3b2e;color:#7fe6a8">91</span>
+      <span class="chip" style="background:#1f3b2e;color:#7fe6a8">Offer</span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2 style="margin:0 0 10px;font-size:14px;color:#8892b0;text-transform:uppercase;letter-spacing:0.04em">Draft queue (needs your approval)</h2>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px">
+      <input type="checkbox">
+      Cover letter &mdash; OpenFn follow-up email
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px">
+      <input type="checkbox">
+      CV tailored for Platform Engineer, Fintech Nairobi
+    </label>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

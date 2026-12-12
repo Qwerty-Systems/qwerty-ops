@@ -1,0 +1,39 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-11T23:41:00Z"},
+  "title": "Qwerty Ops: Full Platform Designs",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Today"},
+    "Ideas.dc.html": {"x": 1360, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Ideas"},
+    "IdeaDetail.dc.html": {"x": 2720, "y": 0, "w": 1280, "h": 1000, "expand": "fill", "title": "Web · Idea detail"},
+    "Projects.dc.html": {"x": 4080, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Projects"},
+    "Pipeline.dc.html": {"x": 5440, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Pipeline"},
+    "Clients.dc.html": {"x": 6800, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Clients"},
+    "Career.dc.html": {"x": 8160, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Career"},
+    "Approvals.dc.html": {"x": 9520, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Approvals"},
+    "BrandKit.dc.html": {"x": 10880, "y": 0, "w": 1280, "h": 760, "expand": "fill", "title": "Brand kit"},
+    "Finance.dc.html": {"x": 12240, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Finance"},
+    "Lab.dc.html": {"x": 13600, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Lab"},
+    "Agent.dc.html": {"x": 14960, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Agent"},
+    "Settings.dc.html": {"x": 16320, "y": 0, "w": 1280, "h": 920, "expand": "fill", "title": "Web · Settings"},
+    "MobileToday.dc.html": {"x": 0, "y": 1040, "w": 390, "h": 844, "title": "Mobile · Today"},
+    "MobileApprovals.dc.html": {"x": 470, "y": 1040, "w": 390, "h": 844, "title": "Mobile · Approvals"},
+    "MobileCapture.dc.html": {"x": 940, "y": 1040, "w": 390, "h": 844, "title": "Mobile · Capture"},
+    "MobileFinance.dc.html": {"x": 1410, "y": 1040, "w": 390, "h": 844, "title": "Mobile · Finance"},
+    "MobileCareer.dc.html": {"x": 1880, "y": 1040, "w": 390, "h": 844, "title": "Mobile · Career"}
+  },
+  "order": [
+    "Main.dc.html", "Ideas.dc.html", "IdeaDetail.dc.html", "Projects.dc.html",
+    "Pipeline.dc.html", "Clients.dc.html", "Finance.dc.html", "Career.dc.html",
+    "Lab.dc.html", "Approvals.dc.html", "Agent.dc.html", "Settings.dc.html",
+    "BrandKit.dc.html", "MobileToday.dc.html", "MobileApprovals.dc.html",
+    "MobileCapture.dc.html", "MobileFinance.dc.html", "MobileCareer.dc.html"
+  ],
+  "notes": {
+    "t1": {"x": 0, "y": -140, "text": "Web — Business, Career, Approvals, Lab, Agent, Settings", "kind": "title1", "maxW": 17800},
+    "t2": {"x": 0, "y": 900, "text": "Mobile companion", "kind": "title1", "maxW": 2400}
+  },
+  "designSystems": []
+}

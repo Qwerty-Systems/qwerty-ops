@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwerty Ops · Ideas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+*{box-sizing:border-box}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.chip{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.row{display:grid;grid-template-columns:72px 1fr 120px 120px 130px;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #1a2a4a}
+</style>
+</helmet>
+<div style="width:100%;min-height:920px;display:flex;flex-wrap:wrap">
+<nav style="width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px">
+  <a href="Main.dc.html" class="navlink">Today</a>
+  <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase">Business</div>
+  <a href="Ideas.dc.html" class="navlink active">Ideas</a>
+  <a href="Projects.dc.html" class="navlink">Projects</a>
+  <a href="Pipeline.dc.html" class="navlink">Pipeline</a>
+  <a href="Clients.dc.html" class="navlink">Clients</a>
+  <a href="Finance.dc.html" class="navlink">Finance</a>
+  <a href="Career.dc.html" class="navlink" style="margin-top:8px">Career</a>
+  <a href="Lab.dc.html" class="navlink">Lab</a>
+  <a href="Approvals.dc.html" class="navlink" style="margin-top:8px">Approvals</a>
+  <a href="Agent.dc.html" class="navlink" style="margin-top:8px">Agent</a>
+  <a href="Settings.dc.html" class="navlink">Settings</a>
+</nav>
+<div style="flex:999 1 760px;min-width:0;padding:28px">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:22px">
+    <h1 style="margin:0;font-size:24px;font-weight:700;flex:1">Ideas</h1>
+    <div role="tablist" aria-label="Filter ideas" style="display:flex;gap:6px;background:#112240;border:1px solid #233554;border-radius:9px;padding:4px">
+      <button type="button" aria-selected="true" style="background:#233554;color:#e6f1ff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">All</button>
+      <button type="button" aria-selected="false" style="background:transparent;color:#8892b0;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer">Researching</button>
+      <button type="button" aria-selected="false" style="background:transparent;color:#8892b0;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer">Scored</button>
+      <button type="button" aria-selected="false" style="background:transparent;color:#8892b0;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer">Pursue</button>
+    </div>
+    <button type="button" style="background:#64ffda;color:#0a192f;border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">+ New idea</button>
+  </div>
+
+  <div style="background:#112240;border:1px solid #233554;border-radius:12px;overflow:hidden">
+    <div class="row" style="color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">
+      <span>Score</span><span>Title</span><span>Cost</span><span>Rev Y1</span><span>Status</span>
+    </div>
+    <a href="IdeaDetail.dc.html" class="row" style="color:#e6f1ff">
+      <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">74</span>
+      <span style="font-weight:600">POS for kiosks</span>
+      <span style="color:#8892b0">KES 80k</span>
+      <span style="color:#8892b0">KES 400k</span>
+      <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">Pursue</span>
+    </a>
+    <a href="IdeaDetail.dc.html" class="row" style="color:#e6f1ff">
+      <span class="chip" style="background:#3b3115;color:#f3cf6b">58</span>
+      <span style="font-weight:600">Farm sensor kit</span>
+      <span style="color:#8892b0">KES 150k</span>
+      <span style="color:#8892b0">KES 300k</span>
+      <span class="chip" style="background:#3b3115;color:#f3cf6b">Explore</span>
+    </a>
+    <a href="IdeaDetail.dc.html" class="row" style="color:#e6f1ff">
+      <span class="chip" style="background:#2a2f3d;color:#8892b0">41</span>
+      <span style="font-weight:600">Logo packs</span>
+      <span style="color:#8892b0">KES 10k</span>
+      <span style="color:#8892b0">KES 30k</span>
+      <span class="chip" style="background:#2a2f3d;color:#8892b0">Park</span>
+    </a>
+    <a href="IdeaDetail.dc.html" class="row" style="color:#e6f1ff;border-bottom:none">
+      <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">81</span>
+      <span style="font-weight:600">SME inventory SaaS</span>
+      <span style="color:#8892b0">KES 220k</span>
+      <span style="color:#8892b0">KES 900k</span>
+      <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">Pursue</span>
+    </a>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile · Approvals</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+*{box-sizing:border-box}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:14px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;display:flex;background:#0e1f3d;border-top:1px solid #233554;padding:8px 0 18px}
+.tabitem{flex:1;text-align:center;font-size:10px;color:#8892b0}
+.tabitem.active{color:#64ffda}
+.dot{width:26px;height:26px;border-radius:8px;background:#1a2a4a;display:flex;align-items:center;justify-content:center;margin:0 auto 3px;font-size:13px}
+.diff-add{background:rgba(100,255,218,0.1);color:#9dffe8;padding:2px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:11px;display:block;margin:6px 0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden">
+  <div style="padding:18px 18px 100px;height:100%;overflow-y:auto">
+    <h1 style="margin:0 0 4px;font-size:20px;font-weight:700">Approvals</h1>
+    <p style="margin:0 0 16px;font-size:12px;color:#8892b0">3 pending &middot; expire after 7 days</p>
+
+    <div class="card" style="margin-bottom:12px">
+      <strong style="font-size:13px">Send follow-up &mdash; OpenFn</strong>
+      <div style="font-size:11px;color:#8892b0;margin-top:2px">Expires in 6 days</div>
+      <span class="diff-add">+ "Thank you again for the interview..."</span>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" style="flex:1;background:transparent;border:1px solid #233554;color:#8892b0;border-radius:7px;padding:8px;font-size:12px">Reject</button>
+        <button type="button" style="flex:1;background:#64ffda;color:#0a192f;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:700">Approve</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <strong style="font-size:13px">Rescore &mdash; Farm sensor kit</strong>
+      <div style="font-size:11px;color:#8892b0;margin-top:2px">Expires in 5 days</div>
+      <span class="diff-add">+ score: 65 (was 58)</span>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" style="flex:1;background:transparent;border:1px solid #233554;color:#8892b0;border-radius:7px;padding:8px;font-size:12px">Reject</button>
+        <button type="button" style="flex:1;background:#64ffda;color:#0a192f;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:700">Approve</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong style="font-size:13px">ITFlow ticket &mdash; SakaTaka</strong>
+      <div style="font-size:11px;color:#8892b0;margin-top:2px">Expires in 5 days</div>
+      <span class="diff-add">+ "Admin panel CRUD bug on client list filter"</span>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" style="flex:1;background:transparent;border:1px solid #233554;color:#8892b0;border-radius:7px;padding:8px;font-size:12px">Reject</button>
+        <button type="button" style="flex:1;background:#64ffda;color:#0a192f;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:700">Approve</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <a href="MobileToday.dc.html" class="tabitem"><div class="dot">&bull;</div>Today</a>
+    <a href="MobileApprovals.dc.html" class="tabitem active"><div class="dot">&check;</div>Approve</a>
+    <a href="MobileCapture.dc.html" class="tabitem"><div class="dot">+</div>Capture</a>
+    <a href="MobileFinance.dc.html" class="tabitem"><div class="dot">$</div>Finance</a>
+    <a href="MobileCareer.dc.html" class="tabitem"><div class="dot">&#9733;</div>Career</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwerty Ops · Lab</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+*{box-sizing:border-box}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:18px}
+.chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.agentcard{background:#0e1f3d;border:1px solid #233554;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center}
+.agentdot{width:10px;height:10px;border-radius:50%;background:#64ffda;flex-shrink:0}
+.agentdot.off{background:#4d5a79}
+</style>
+</helmet>
+<div style="width:100%;min-height:920px;display:flex;flex-wrap:wrap">
+<nav style="width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px">
+  <a href="Main.dc.html" class="navlink">Today</a>
+  <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase">Business</div>
+  <a href="Ideas.dc.html" class="navlink">Ideas</a>
+  <a href="Projects.dc.html" class="navlink">Projects</a>
+  <a href="Pipeline.dc.html" class="navlink">Pipeline</a>
+  <a href="Clients.dc.html" class="navlink">Clients</a>
+  <a href="Finance.dc.html" class="navlink">Finance</a>
+  <a href="Career.dc.html" class="navlink" style="margin-top:8px">Career</a>
+  <a href="Lab.dc.html" class="navlink active">Lab</a>
+  <a href="Approvals.dc.html" class="navlink" style="margin-top:8px">Approvals</a>
+  <a href="Agent.dc.html" class="navlink" style="margin-top:8px">Agent</a>
+  <a href="Settings.dc.html" class="navlink">Settings</a>
+</nav>
+<div style="flex:999 1 760px;min-width:0;padding:28px">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px">
+    <h1 style="margin:0;font-size:24px;font-weight:700;flex:1">Lab</h1>
+    <span style="font-size:12px;color:#8892b0;background:#112240;border:1px solid #233554;border-radius:999px;padding:5px 12px">KinectSuite &middot; home PC</span>
+  </div>
+  <p style="margin:0 0 20px;font-size:13px;color:#8892b0">IoT, electronics and automation projects &mdash; including the Kinect 360 agent team running on your home machine.</p>
+
+  <div class="card" style="margin-bottom:18px">
+    <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;text-transform:uppercase;letter-spacing:0.04em">KinectSuite agent team</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <div class="agentcard"><div class="agentdot"></div><div><strong style="font-size:13px">Kin</strong><div style="font-size:11px;color:#8892b0">Orchestrator</div></div></div>
+      <div class="agentcard"><div class="agentdot"></div><div><strong style="font-size:13px">Hands</strong><div style="font-size:11px;color:#8892b0">Gesture control</div></div></div>
+      <div class="agentcard"><div class="agentdot"></div><div><strong style="font-size:13px">Eyes</strong><div style="font-size:11px;color:#8892b0">Vision / tracking</div></div></div>
+      <div class="agentcard"><div class="agentdot off"></div><div><strong style="font-size:13px">Ledger</strong><div style="font-size:11px;color:#8892b0">Idle</div></div></div>
+      <div class="agentcard"><div class="agentdot"></div><div><strong style="font-size:13px">Builder</strong><div style="font-size:11px;color:#8892b0">Automation scripts</div></div></div>
+      <div class="agentcard"><div class="agentdot off"></div><div><strong style="font-size:13px">Pulse</strong><div style="font-size:11px;color:#8892b0">Idle</div></div></div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h3 style="margin:0;font-size:15px;font-weight:700">Kinect 360 fitness demo</h3>
+        <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">Running</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:#8892b0">Gesture-tracked workout counter, voice feedback via local model.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h3 style="margin:0;font-size:15px;font-weight:700">Farm sensor kit prototype</h3>
+        <span class="chip" style="background:#3b3115;color:#f3cf6b">In progress</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:#8892b0">Linked project: IoT sensor pilot &middot; with DigiToto.</p>
+      <a href="Projects.dc.html" style="font-size:12px;display:inline-block;margin-top:8px">Open project &rarr;</a>
+    </div>
+    <div class="card" style="opacity:0.75">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h3 style="margin:0;font-size:15px;font-weight:700">LED status display</h3>
+        <span class="chip" style="background:#2a2f3d;color:#8892b0">Idea</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:#8892b0">Arduino matrix showing active-project count from the ops API.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2 style="margin:0 0 10px;font-size:14px;color:#8892b0;text-transform:uppercase;letter-spacing:0.04em">Home-PC compute</h2>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13px">
+      <div><span style="color:#8892b0">Status</span><br><strong style="color:#64ffda">Online</strong></div>
+      <div><span style="color:#8892b0">Local model</span><br><strong>Ollama &middot; serving</strong></div>
+      <div><span style="color:#8892b0">Knowledge base</span><br><strong>Obsidian (free)</strong></div>
+      <div><span style="color:#8892b0">Tunnel</span><br><strong>Cloudflare &middot; connected</strong></div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

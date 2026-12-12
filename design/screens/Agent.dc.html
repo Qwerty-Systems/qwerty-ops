@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwerty Ops · Agent</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+*{box-sizing:border-box}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.bubble{max-width:72%;padding:12px 15px;border-radius:12px;font-size:13px;line-height:1.5}
+.bubble.user{background:#233554;align-self:flex-end;border-bottom-right-radius:3px}
+.bubble.agent{background:#112240;border:1px solid #233554;align-self:flex-start;border-bottom-left-radius:3px}
+.src{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:rgba(100,255,218,0.1);color:#64ffda;font-size:10px;margin-top:8px;margin-right:4px}
+</style>
+</helmet>
+<div style="width:100%;min-height:920px;display:flex;flex-wrap:wrap">
+<nav style="width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px">
+  <a href="Main.dc.html" class="navlink">Today</a>
+  <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase">Business</div>
+  <a href="Ideas.dc.html" class="navlink">Ideas</a>
+  <a href="Projects.dc.html" class="navlink">Projects</a>
+  <a href="Pipeline.dc.html" class="navlink">Pipeline</a>
+  <a href="Clients.dc.html" class="navlink">Clients</a>
+  <a href="Finance.dc.html" class="navlink">Finance</a>
+  <a href="Career.dc.html" class="navlink" style="margin-top:8px">Career</a>
+  <a href="Lab.dc.html" class="navlink">Lab</a>
+  <a href="Approvals.dc.html" class="navlink" style="margin-top:8px">Approvals</a>
+  <a href="Agent.dc.html" class="navlink active" style="margin-top:8px">Agent</a>
+  <a href="Settings.dc.html" class="navlink">Settings</a>
+</nav>
+<div style="flex:999 1 760px;min-width:0;display:flex;flex-direction:column;height:920px">
+  <header style="padding:18px 28px;border-bottom:1px solid #233554;display:flex;align-items:center;gap:10px">
+    <h1 style="margin:0;font-size:18px;font-weight:700;flex:1">Agent</h1>
+    <span style="font-size:11px;background:rgba(100,255,218,0.12);color:#64ffda;padding:5px 10px;border-radius:999px;font-weight:600">● Online &middot; Ollama local model</span>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:14px">
+    <div class="bubble agent">What's blocking the site rebuild?</div>
+    <div class="bubble user" style="margin-left:auto">What's blocking the site rebuild?</div>
+    <div class="bubble agent">
+      Site rebuild is at 62%. Next open task: "Deploy to Coolify" — no blocker logged, but it's been untouched for 4 days. Two tasks are done, three remain.
+      <div><span class="src">Projects.dc.html</span><span class="src">ITFlow ticket #42</span></div>
+    </div>
+    <div class="bubble user" style="margin-left:auto">Draft a follow-up to the OpenFn recruiter</div>
+    <div class="bubble agent">
+      Drafted — sent to Approvals for your review before it goes out.
+      <div><span class="src">jobpipe</span><span class="src">Approvals queue</span></div>
+    </div>
+  </div>
+
+  <form style="display:flex;gap:10px;padding:16px 28px;border-top:1px solid #233554">
+    <label style="flex:1" for="agent-input">
+      <span style="position:absolute;left:-9999px">Message the agent</span>
+      <input id="agent-input" type="text" placeholder="Ask about a project, idea, client or application…" style="width:100%;background:#112240;border:1px solid #233554;border-radius:9px;color:#e6f1ff;padding:12px 14px;font-size:14px;font-family:inherit">
+    </label>
+    <button type="submit" style="background:#64ffda;color:#0a192f;border:none;border-radius:9px;padding:0 20px;font-weight:700;font-size:13px;cursor:pointer">Send</button>
+  </form>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

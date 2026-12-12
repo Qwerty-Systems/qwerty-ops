@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwerty Ops · Today</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+a:hover{color:#9effe8}
+*{box-sizing:border-box}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink:hover{background:#112240;color:#e6f1ff}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="width:100%;min-height:920px;display:flex;flex-wrap:wrap">
+
+<nav style="width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px">
+  <div style="display:flex;align-items:center;gap:8px;padding:0 10px 14px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#64ffda"/><path d="M7 16l5-9 5 9" stroke="#0a192f" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span style="font-weight:700;font-size:15px;letter-spacing:0.2px">Qwerty Ops</span>
+  </div>
+  <a href="Main.dc.html" class="navlink active">Today</a>
+  <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase">Business</div>
+  <a href="Ideas.dc.html" class="navlink">Ideas</a>
+  <a href="Projects.dc.html" class="navlink">Projects</a>
+  <a href="Pipeline.dc.html" class="navlink">Pipeline</a>
+  <a href="Clients.dc.html" class="navlink">Clients</a>
+  <a href="Finance.dc.html" class="navlink">Finance</a>
+  <a href="Career.dc.html" class="navlink" style="margin-top:8px">Career</a>
+  <a href="Lab.dc.html" class="navlink">Lab</a>
+  <a href="Approvals.dc.html" class="navlink" style="margin-top:8px">Approvals</a>
+  <a href="Agent.dc.html" class="navlink" style="margin-top:8px">Agent</a>
+  <a href="Settings.dc.html" class="navlink">Settings</a>
+</nav>
+
+<div style="flex:999 1 760px;min-width:0;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;gap:16px;padding:14px 28px;border-bottom:1px solid #233554">
+    <label style="flex:1;position:relative">
+      <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#4d5a79;font-size:13px">⌘K</span>
+      <input type="text" placeholder="Search, or ask the agent…" aria-label="Search or ask the agent" style="width:100%;background:#112240;border:1px solid #233554;border-radius:9px;color:#e6f1ff;padding:10px 14px 10px 52px;font-size:14px;font-family:inherit">
+    </label>
+    <span class="pill" style="background:rgba(100,255,218,0.12);color:#64ffda">● Worker: ON</span>
+    <a href="Approvals.dc.html" class="pill" style="background:#233554;color:#e6f1ff">Approvals · 3</a>
+  </header>
+
+  <main style="padding:28px;display:grid;grid-template-columns:repeat(12, minmax(0,1fr));gap:20px">
+    <h1 style="grid-column:1 / -1;margin:0;font-size:24px;font-weight:700">Good morning, ROKU</h1>
+
+    <section class="card" style="grid-column:span 7">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">Needs your decision · 3</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:9px;background:#0f1f3d">
+          <input type="checkbox" style="margin-top:3px">
+          <span>Approve email to <strong>Acme Sacco</strong> — proposal follow-up</span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:9px;background:#0f1f3d">
+          <input type="checkbox" style="margin-top:3px">
+          <span>Approve application — DevOps Engineer @ Skyline</span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:9px;background:#0f1f3d">
+          <input type="checkbox" style="margin-top:3px">
+          <span>Idea "POS for kiosks" scored 74 — Pursue?</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" style="grid-column:span 5">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">This week</h2>
+      <div style="display:flex;justify-content:space-between;color:#8892b0;font-size:12px;margin-bottom:8px">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+      </div>
+      <div style="display:flex;gap:6px;height:64px;align-items:flex-end">
+        <div style="flex:1;height:40%;background:#233554;border-radius:4px"></div>
+        <div style="flex:1;height:70%;background:#233554;border-radius:4px"></div>
+        <div style="flex:1;height:30%;background:#233554;border-radius:4px"></div>
+        <div style="flex:1;height:85%;background:rgba(100,255,218,0.4);border-radius:4px" title="Interview Thu"></div>
+        <div style="flex:1;height:50%;background:#233554;border-radius:4px"></div>
+      </div>
+      <p style="font-size:12px;color:#8892b0;margin:10px 0 0">Thu — interview, Platform Eng @ Zuri</p>
+    </section>
+
+    <section class="card" style="grid-column:span 7">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">Active projects</h2>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Site rebuild</span><span style="color:#8892b0">62%</span></div>
+          <div style="height:6px;background:#233554;border-radius:3px"><div style="width:62%;height:100%;background:#64ffda;border-radius:3px"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>IoT pilot</span><span style="color:#8892b0">20%</span></div>
+          <div style="height:6px;background:#233554;border-radius:3px"><div style="width:20%;height:100%;background:#64ffda;border-radius:3px"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="grid-column:span 5">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">Money, month to date</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="display:flex;justify-content:space-between"><span style="color:#8892b0">Invoiced MTD</span><strong>KES 148,000</strong></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:#8892b0">Pipeline value</span><strong>KES 620,000</strong></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:#8892b0">Tax set-aside</span><strong>KES 22,200</strong></div>
+      </div>
+      <a href="Finance.dc.html" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:600">Open Finance (M-Pesa) →</a>
+    </section>
+
+    <section class="card" style="grid-column:span 6">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">Leads to chase · stale 7d+</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #233554"><span>Kamau Ltd</span><span style="color:#8892b0">last touch 9d ago</span></div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0"><span>Zuri Foods</span><span style="color:#8892b0">last touch 11d ago</span></div>
+      </div>
+    </section>
+
+    <section class="card" style="grid-column:span 6">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">Career</h2>
+      <p style="margin:0;font-size:13px">2 new matches over 75 fit · 1 interview Thursday</p>
+      <a href="Career.dc.html" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:600">Open career board →</a>
+    </section>
+
+    <div style="grid-column:1 / -1;display:flex;gap:12px;align-items:center;padding:16px 20px;border-radius:12px;border:1px dashed #64ffda33;background:rgba(100,255,218,0.06)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="#64ffda" stroke-width="1.6"/><path d="M8 12h8M12 8v8" stroke="#64ffda" stroke-width="1.6"/></svg>
+      <p style="margin:0;font-size:13px;color:#cfe3ff">Agent suggests: log 3h on <strong>Site rebuild</strong> — your calendar shows a work block this afternoon.</p>
+      <button type="button" style="margin-left:auto;background:#64ffda;color:#0a192f;border:none;border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer">Log time</button>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

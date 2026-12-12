@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwerty Ops · Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+*{box-sizing:border-box}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:18px}
+.row{display:grid;grid-template-columns:110px 1.4fr 110px 100px;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #1a2a4a;font-size:13px}
+.chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.stat{text-align:center}
+.stat .n{font-size:24px;font-weight:700;color:#64ffda}
+.stat .l{font-size:11px;color:#8892b0;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:100%;min-height:920px;display:flex;flex-wrap:wrap">
+<nav style="width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px">
+  <a href="Main.dc.html" class="navlink">Today</a>
+  <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase">Business</div>
+  <a href="Ideas.dc.html" class="navlink">Ideas</a>
+  <a href="Projects.dc.html" class="navlink">Projects</a>
+  <a href="Pipeline.dc.html" class="navlink">Pipeline</a>
+  <a href="Clients.dc.html" class="navlink">Clients</a>
+  <a href="Finance.dc.html" class="navlink active">Finance</a>
+  <a href="Career.dc.html" class="navlink" style="margin-top:8px">Career</a>
+  <a href="Lab.dc.html" class="navlink">Lab</a>
+  <a href="Approvals.dc.html" class="navlink" style="margin-top:8px">Approvals</a>
+  <a href="Agent.dc.html" class="navlink" style="margin-top:8px">Agent</a>
+  <a href="Settings.dc.html" class="navlink">Settings</a>
+</nav>
+<div style="flex:999 1 760px;min-width:0;padding:28px">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px;flex-wrap:wrap">
+    <h1 style="margin:0;font-size:24px;font-weight:700;flex:1">Finance</h1>
+    <span style="font-size:12px;color:#8892b0;background:#112240;border:1px solid #233554;border-radius:999px;padding:5px 12px">sms_stat &middot; M-Pesa SMS parser, on-device</span>
+    <button type="button" style="background:transparent;border:1px solid #233554;color:#e6f1ff;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer">Sync from phone</button>
+  </div>
+  <p style="margin:0 0 20px;font-size:13px;color:#8892b0">Personal and business M-Pesa activity, parsed from SMS on your phone and synced in. Categorized automatically; nothing leaves your own stack.</p>
+
+  <div class="card" style="display:flex;gap:28px;margin-bottom:18px;flex-wrap:wrap">
+    <div class="stat"><div class="n">KES 86k</div><div class="l">In, this month</div></div>
+    <div class="stat"><div class="n">KES 61k</div><div class="l">Out, this month</div></div>
+    <div class="stat"><div class="n">KES 25k</div><div class="l">Net</div></div>
+    <div class="stat"><div class="n">142</div><div class="l">Transactions</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="row" style="color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;border-bottom-color:#233554">
+        <span>Date</span><span>Description</span><span>Amount</span><span>Category</span>
+      </div>
+      <div class="row">
+        <span style="color:#8892b0">Dec 11</span>
+        <span>Sent to JOHN K.</span>
+        <span style="color:#ff9d9d">-2,500</span>
+        <span class="chip" style="background:#233554;color:#8892b0">Personal</span>
+      </div>
+      <div class="row">
+        <span style="color:#8892b0">Dec 10</span>
+        <span>Received from Local retail SME</span>
+        <span style="color:#7fe6a8">+15,000</span>
+        <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">Business</span>
+      </div>
+      <div class="row">
+        <span style="color:#8892b0">Dec 10</span>
+        <span>Paybill &mdash; KPLC</span>
+        <span style="color:#ff9d9d">-3,200</span>
+        <span class="chip" style="background:#233554;color:#8892b0">Utilities</span>
+      </div>
+      <div class="row" style="border-bottom:none">
+        <span style="color:#8892b0">Dec 9</span>
+        <span>Withdraw &mdash; Agent 4471</span>
+        <span style="color:#ff9d9d">-1,000</span>
+        <span class="chip" style="background:#233554;color:#8892b0">Cash</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 14px;font-size:14px;color:#8892b0;text-transform:uppercase;letter-spacing:0.04em">By category</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Business income</span><span>KES 62k</span></div>
+          <div style="height:6px;background:#1a2a4a;border-radius:3px"><div style="width:72%;height:100%;background:#64ffda;border-radius:3px"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Utilities</span><span>KES 9k</span></div>
+          <div style="height:6px;background:#1a2a4a;border-radius:3px"><div style="width:18%;height:100%;background:#8892b0;border-radius:3px"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Transfers out</span><span>KES 22k</span></div>
+          <div style="height:6px;background:#1a2a4a;border-radius:3px"><div style="width:30%;height:100%;background:#8892b0;border-radius:3px"></div></div>
+        </div>
+      </div>
+      <button type="button" style="margin-top:16px;width:100%;background:transparent;border:1px solid #233554;color:#e6f1ff;border-radius:8px;padding:9px;font-size:13px;cursor:pointer">Export statement (CSV)</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h2 style="margin:0 0 10px;font-size:14px;color:#8892b0;text-transform:uppercase;letter-spacing:0.04em">sms_stat sync</h2>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13px">
+      <div><span style="color:#8892b0">Device</span><br><strong>Android, Pixel 7a</strong></div>
+      <div><span style="color:#8892b0">Last import</span><br><strong>Today, 7:40am</strong></div>
+      <div><span style="color:#8892b0">Unreviewed senders</span><br><strong>1 &mdash; <a href="#">review</a></strong></div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

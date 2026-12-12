@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile · Today</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+*{box-sizing:border-box}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:14px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;display:flex;background:#0e1f3d;border-top:1px solid #233554;padding:8px 0 18px}
+.tabitem{flex:1;text-align:center;font-size:10px;color:#8892b0}
+.tabitem.active{color:#64ffda}
+.dot{width:26px;height:26px;border-radius:8px;background:#1a2a4a;display:flex;align-items:center;justify-content:center;margin:0 auto 3px;font-size:13px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden">
+  <div style="padding:18px 18px 100px;height:100%;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <div style="font-size:12px;color:#8892b0">Friday</div>
+        <h1 style="margin:0;font-size:20px;font-weight:700">Today</h1>
+      </div>
+      <span style="font-size:11px;background:rgba(100,255,218,0.12);color:#64ffda;padding:5px 10px;border-radius:999px;font-weight:600">Worker: ON</span>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <h2 style="margin:0 0 10px;font-size:13px;color:#8892b0;text-transform:uppercase">Needs your decision</h2>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input type="checkbox">Approve OpenFn follow-up email</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input type="checkbox">Review Farm sensor kit rescore</label>
+      <a href="MobileApprovals.dc.html" style="color:#64ffda;font-size:12px;text-decoration:none">See all approvals &rarr;</a>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <h2 style="margin:0 0 10px;font-size:13px;color:#8892b0;text-transform:uppercase">Active projects</h2>
+      <div style="font-size:13px;margin-bottom:6px">Site rebuild &mdash; <strong style="color:#64ffda">62%</strong></div>
+      <div style="height:6px;background:#1a2a4a;border-radius:3px;margin-bottom:10px"><div style="height:100%;width:62%;background:#64ffda;border-radius:3px"></div></div>
+      <div style="font-size:13px;margin-bottom:6px">IoT pilot &mdash; <strong style="color:#64ffda">20%</strong></div>
+      <div style="height:6px;background:#1a2a4a;border-radius:3px"><div style="height:100%;width:20%;background:#64ffda;border-radius:3px"></div></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 10px;font-size:13px;color:#8892b0;text-transform:uppercase">Money, month to date</h2>
+      <div style="font-size:22px;font-weight:700;color:#64ffda">KES 15,000</div>
+      <div style="font-size:12px;color:#8892b0">1 invoice outstanding</div>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <a href="MobileToday.dc.html" class="tabitem active"><div class="dot">&bull;</div>Today</a>
+    <a href="MobileApprovals.dc.html" class="tabitem"><div class="dot">&check;</div>Approve</a>
+    <a href="MobileCapture.dc.html" class="tabitem"><div class="dot">+</div>Capture</a>
+    <a href="MobileFinance.dc.html" class="tabitem"><div class="dot">$</div>Finance</a>
+    <a href="MobileCareer.dc.html" class="tabitem"><div class="dot">&#9733;</div>Career</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

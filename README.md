@@ -16,7 +16,7 @@ duplicated so they stay current:
 |---|---|
 | [Qwerty Assistant Stack: Design Spec v2](https://claude.ai/artifact/UrLyxTSFNP2xPUiqcnS5Af) | The full architecture, data model, viability framework, agent/MCP surface, security model, build-status table (what's shipped here vs. still design-only), and open decisions. Start here. |
 | [ITFlow: Full Feature Documentation](https://claude.ai/artifact/36EfnkYE59BRBFjniKbsT6) | Everything ITFlow itself does (clients, service desk, billing, timesheets, client portal, REST API) and how `itflow-bridge` maps onto it. |
-| [Qwerty Ops: Full Platform Designs](https://claude.ai/artifact/QLJUJEo11y6kT5RReYTxu8) | UI mockups for every planned screen, web and mobile — Today, Ideas, Projects, Pipeline, Clients, Finance (sms_stat), Career, Lab (KinectSuite), Approvals, Agent (chat), Settings, and a brand kit. Use this as the target when building each screen for real. |
+| [Qwerty Ops: Full Platform Designs](https://claude.ai/artifact/QLJUJEo11y6kT5RReYTxu8) | UI mockups for every planned screen, web and mobile — Today, Ideas, Projects, Pipeline, Clients, Finance (sms_stat), Career, Lab (KinectSuite), Approvals, Agent (chat), Settings, and a brand kit. Use this as the target when building each screen for real. Source files (not standalone pages — see caveat there) are checked into [`design/`](./design). |
 
 ## What's in here
 
