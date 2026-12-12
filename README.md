@@ -6,14 +6,29 @@ career (your existing `jobpipe`), and a single agent that can see and act
 on all of it plus ITFlow. Each piece is deliberately small; deepen whichever
 one earns its keep first.
 
+## Documentation
+
+This code is one piece of a larger plan. The design work lives outside the
+repo, as living Claude docs and a design canvas — linked here rather than
+duplicated so they stay current:
+
+| Doc | What it covers |
+|---|---|
+| [Qwerty Assistant Stack: Design Spec v2](https://claude.ai/artifact/UrLyxTSFNP2xPUiqcnS5Af) | The full architecture, data model, viability framework, agent/MCP surface, security model, build-status table (what's shipped here vs. still design-only), and open decisions. Start here. |
+| [ITFlow: Full Feature Documentation](https://claude.ai/artifact/36EfnkYE59BRBFjniKbsT6) | Everything ITFlow itself does (clients, service desk, billing, timesheets, client portal, REST API) and how `itflow-bridge` maps onto it. |
+| [Qwerty Ops: Full Platform Designs](https://claude.ai/artifact/QLJUJEo11y6kT5RReYTxu8) | UI mockups for every planned screen, web and mobile — Today, Ideas, Projects, Pipeline, Clients, Finance (sms_stat), Career, Lab (KinectSuite), Approvals, Agent (chat), Settings, and a brand kit. Use this as the target when building each screen for real. |
+
+## What's in here
+
 ## What's in here
 
 | Piece | What it is | Status |
 |---|---|---|
 | `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads. FastAPI + SQLite, a dashboard, and an MCP server. | Built this session, tests passing. |
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
-| `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. |
-| `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team and MCP server. | Separate track — bring in once the above is running day to day. |
+| `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. Matches the **Career** screen in the design. |
+| `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse) and MCP server. | Separate track — bring in once the above is running day to day. Matches the **Lab** screen in the design. |
+| `sms_stat` (yours, not touched) | Flutter app, Android-only, parses M-Pesa SMS into transaction analytics. | Not yet bridged into this stack. Matches the **Finance** screen in the design — not built yet; see Suggested next rounds. |
 
 ITFlow itself keeps doing what it already does (clients, billing, tickets,
 vault); nothing here replaces it.
@@ -24,12 +39,20 @@ vault); nothing here replaces it.
 Linode (already runs ITFlow + other sites)        Your machine (heavy stuff)
 ├── ITFlow                      <─ bridge reads ──┤
 ├── qwerty-ops  (new, :8900)                      ├── Ollama / local models
-├── itflow-bridge  (new MCP, :8902)                ├── Hermes Desktop / Claude
-├── jobpipe UI + jobpipe-mcp                       │   Desktop (the agent you
-└── reverse proxy (Caddy/nginx you already run)    │   actually talk to)
-                                                    └── KinectSuite, Cloudflare
-                                                        Tunnel client
+├── itflow-bridge  (new MCP, :8902)                ├── Obsidian (free) — local
+├── jobpipe UI + jobpipe-mcp                       │   knowledge base / vault
+└── reverse proxy (Caddy/nginx you already run)    ├── Hermes Desktop / Claude
+                                                    │   Desktop (the agent you
+                                                    │   actually talk to)
+                                                    └── KinectSuite, sms_stat,
+                                                        Cloudflare Tunnel client
 ```
+
+Ollama and Obsidian (free tier) both run on your machine alongside the
+model inference — Ollama serves local models to the agent, Obsidian holds
+the knowledge base the agent reads/writes (notes, reports, context),
+synced however you choose (see the design spec's Settings screen for the
+intended toggles).
 
 The agent (Hermes, or Claude Desktop) is the thing you talk to day to day.
 It runs wherever is convenient — most likely your own machine, since that's
@@ -102,8 +125,19 @@ unauthenticated.
    why `qwerty-ops` has one; decide whether client-facing project status
    should live there too, or stay agent-only for now.
 3. **KinectSuite** — bring its MCP server into the same agent config
-   once you want voice/gesture control of any of this.
-4. **A real auth story** for `qwerty-ops` and `itflow-bridge` (an API key
+   once you want voice/gesture control of any of this. Matches the **Lab**
+   screen in the design.
+4. **sms_stat bridge** — a small service/MCP server that reads sms_stat's
+   parsed M-Pesa transactions (export or on-device sync) into `qwerty-ops`,
+   matching the **Finance** screen in the design. Not started.
+5. **Agent chat surface** — the design's **Agent** screen is a chat UI
+   over everything above (projects, ideas, career, finance), with source
+   citations back to the record it's answering from. Not started; the MCP
+   servers here are the tools it would call.
+6. **Approvals queue** — the design's **Approvals** screen (every pending
+   agent write, with a diff, expiring after 7 days) isn't built yet;
+   right now the MCP tools here execute writes directly.
+7. **A real auth story** for `qwerty-ops` and `itflow-bridge` (an API key
    header, same pattern as ITFlow) before anything but your own agent can
    reach them — right now they trust whatever can connect.
 
