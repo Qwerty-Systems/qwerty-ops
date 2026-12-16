@@ -71,6 +71,22 @@ class JobIn(BaseModel):
     args: dict = {}
 
 
+class ApprovalIn(BaseModel):
+    kind: str
+    summary: str
+    diff: str
+    apply_fn: str
+    apply_args: dict = {}
+    entity: str = ""
+    entity_id: str = ""
+    expires_in_days: float = 7
+
+
+class DecisionIn(BaseModel):
+    decision: str  # "approve" | "reject"
+    note: str = ""
+
+
 # --------------------------------------------------------------- ideas -----
 
 @app.post("/ideas")
@@ -110,11 +126,9 @@ def api_idea_status(idea_id: str, body: StatusIn):
 @app.post("/ideas/{idea_id}/promote")
 def api_promote_idea(idea_id: str, client_name: str = ""):
     """Turn a 'Pursue' idea into a project in one step."""
-    idea = models.get_idea(idea_id)
-    if not idea:
+    project = models.promote_idea_to_project(idea_id, client_name)
+    if not project:
         raise HTTPException(404, "idea not found")
-    project = models.create_project(name=idea["title"], idea_id=idea_id, client_name=client_name)
-    models.set_idea_status(idea_id, "Promoted")
     return project
 
 
@@ -177,6 +191,40 @@ def api_lead_status(lead_id: str, body: StatusIn, itflow_client_id: str = ""):
     if not lead:
         raise HTTPException(404, "lead not found")
     return lead
+
+
+# ----------------------------------------------------------- approvals ----
+
+@app.post("/approvals")
+def api_request_approval(body: ApprovalIn):
+    try:
+        return models.request_approval(**body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/approvals")
+def api_list_approvals(status: Optional[str] = None):
+    return models.list_approvals(status)
+
+
+@app.get("/approvals/{approval_id}")
+def api_get_approval(approval_id: str):
+    approval = models.get_approval(approval_id)
+    if not approval:
+        raise HTTPException(404, "approval not found")
+    return approval
+
+
+@app.post("/approvals/{approval_id}/decide")
+def api_decide_approval(approval_id: str, body: DecisionIn):
+    try:
+        approval = models.decide_approval(approval_id, body.decision, body.note)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if not approval:
+        raise HTTPException(404, "approval not found")
+    return approval
 
 
 # ---------------------------------------------------------- home jobs -----

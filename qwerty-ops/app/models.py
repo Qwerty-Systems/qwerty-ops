@@ -9,12 +9,13 @@ default as before this migration.
 """
 from __future__ import annotations
 
+import json
 import os
 import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
@@ -337,6 +338,18 @@ def set_idea_status(idea_id: str, status: str) -> Optional[dict]:
     return get_idea(idea_id)
 
 
+def promote_idea_to_project(idea_id: str, client_name: str = "") -> Optional[dict]:
+    """Turn a viable idea into a tracked project. Lives in models.py (rather
+    than only as an MCP tool) so it can also be called as an approval's
+    apply_fn — see the approvals section below."""
+    idea = get_idea(idea_id)
+    if not idea:
+        return None
+    project = create_project(name=idea["title"], idea_id=idea_id, client_name=client_name)
+    set_idea_status(idea_id, "Promoted")
+    return project
+
+
 # ------------------------------------------------------------- projects ----
 
 def create_project(
@@ -467,13 +480,157 @@ def digest() -> dict:
     ideas = list_ideas()
     projects = list_projects()
     leads = list_leads()
+    pending_approvals = list_approvals("pending")
     return {
         "ideas_to_review": [i for i in ideas if i["status"] == "New"],
         "top_ideas": [i for i in ideas if i["viability_verdict"] == "Pursue"][:5],
         "active_projects": [p for p in projects if p["status"] == "Active"],
         "stale_projects": [p for p in projects if p["status"] == "Planning"],
         "open_leads": [l for l in leads if l["status"] not in ("Won", "Lost")],
+        "pending_approvals": pending_approvals,
         "counts": {
             "ideas": len(ideas), "projects": len(projects), "leads": len(leads),
+            "pending_approvals": len(pending_approvals),
         },
     }
+
+
+# ----------------------------------------------------------- approvals ----
+#
+# The design spec's Approvals screen: every pending agent write goes
+# through a record here (what it is, a human-readable diff, and what
+# function + args would actually apply it) rather than being applied
+# straight away. A human (or the dashboard) decides; a pending approval
+# that nobody decides on expires after `expires_in_days` (default 7) and
+# is never applied. APPLY_REGISTRY is intentionally an allowlist — only
+# functions named here can ever be invoked by an approval's apply_fn, so
+# a bad or malicious apply_fn string can't call arbitrary code.
+
+APPLY_REGISTRY: dict[str, Callable[..., object]] = {
+    "set_idea_status": set_idea_status,
+    "promote_idea_to_project": promote_idea_to_project,
+    "set_project_status": set_project_status,
+    "set_lead_status": set_lead_status,
+}
+
+
+def _enrich_approval(row: Optional[dict]) -> Optional[dict]:
+    if not row:
+        return None
+    try:
+        row["apply_args"] = json.loads(row["apply_args"]) if row["apply_args"] else {}
+    except (TypeError, ValueError):
+        pass  # leave as the raw string if it somehow isn't valid JSON
+    return row
+
+
+def request_approval(
+    kind: str,
+    summary: str,
+    diff: str,
+    apply_fn: str,
+    apply_args: Optional[dict] = None,
+    entity: str = "",
+    entity_id: str = "",
+    expires_in_days: float = 7,
+) -> dict:
+    """Propose a write for a human to approve, instead of applying it now.
+
+    apply_fn must be a key in APPLY_REGISTRY (checked here, not just at
+    decide time, so a bad proposal fails fast rather than sitting pending
+    until someone approves something that can't actually run).
+    """
+    if apply_fn not in APPLY_REGISTRY:
+        raise ValueError(
+            f"apply_fn {apply_fn!r} isn't in APPLY_REGISTRY "
+            f"({', '.join(sorted(APPLY_REGISTRY))})"
+        )
+    aid = new_id("appr")
+    t = now()
+    with ENGINE.begin() as c:
+        c.execute(
+            text("""INSERT INTO approvals
+               (id, kind, entity, entity_id, summary, diff, apply_fn, apply_args,
+                status, created_at, decided_at, expires_at)
+               VALUES
+               (:id, :kind, :entity, :entity_id, :summary, :diff, :apply_fn, :apply_args,
+                :status, :created_at, NULL, :expires_at)"""),
+            {"id": aid, "kind": kind, "entity": entity, "entity_id": entity_id,
+             "summary": summary, "diff": diff, "apply_fn": apply_fn,
+             "apply_args": json.dumps(apply_args or {}), "status": "pending",
+             "created_at": t, "expires_at": t + expires_in_days * 86400},
+        )
+    log("approval", aid, "requested", summary)
+    return get_approval(aid)
+
+
+def get_approval(approval_id: str) -> Optional[dict]:
+    _expire_stale_approvals()
+    with ENGINE.connect() as c:
+        return _enrich_approval(
+            _row(c.execute(text("SELECT * FROM approvals WHERE id=:id"), {"id": approval_id}))
+        )
+
+
+def list_approvals(status: Optional[str] = None) -> list[dict]:
+    _expire_stale_approvals()
+    with ENGINE.connect() as c:
+        if status:
+            result = c.execute(
+                text("SELECT * FROM approvals WHERE status=:status ORDER BY created_at DESC"),
+                {"status": status},
+            )
+        else:
+            result = c.execute(text("SELECT * FROM approvals ORDER BY created_at DESC"))
+        return [_enrich_approval(r) for r in _rows(result)]
+
+
+def _expire_stale_approvals() -> None:
+    with ENGINE.begin() as c:
+        c.execute(
+            text("UPDATE approvals SET status='expired', decided_at=:t "
+                 "WHERE status='pending' AND expires_at IS NOT NULL AND expires_at < :t"),
+            {"t": now()},
+        )
+
+
+def decide_approval(approval_id: str, decision: str, note: str = "") -> Optional[dict]:
+    """decision: 'approve' or 'reject'. Approving actually calls the
+    registered apply_fn with apply_args and records whether it succeeded;
+    rejecting just closes the request out."""
+    if decision not in ("approve", "reject"):
+        raise ValueError("decision must be 'approve' or 'reject'")
+
+    approval = get_approval(approval_id)
+    if not approval:
+        return None
+    if approval["status"] != "pending":
+        return approval  # already decided or expired; decide_approval is not retroactive
+
+    if decision == "reject":
+        with ENGINE.begin() as c:
+            c.execute(
+                text("UPDATE approvals SET status='rejected', decided_at=:t WHERE id=:id"),
+                {"t": now(), "id": approval_id},
+            )
+        log("approval", approval_id, "rejected", note)
+        return get_approval(approval_id)
+
+    # decision == "approve"
+    fn = APPLY_REGISTRY.get(approval["apply_fn"])
+    if fn is None:
+        status, detail = "failed", f"apply_fn {approval['apply_fn']!r} is no longer registered"
+    else:
+        try:
+            fn(**approval["apply_args"])
+            status, detail = "applied", note
+        except Exception as exc:  # noqa: BLE001 - surface any apply failure on the record
+            status, detail = "failed", f"{type(exc).__name__}: {exc}"
+
+    with ENGINE.begin() as c:
+        c.execute(
+            text("UPDATE approvals SET status=:status, decided_at=:t WHERE id=:id"),
+            {"status": status, "t": now(), "id": approval_id},
+        )
+    log("approval", approval_id, status, detail)
+    return get_approval(approval_id)

@@ -72,12 +72,7 @@ def set_idea_status(idea_id: str, status: str) -> dict | None:
 @mcp.tool()
 def promote_idea_to_project(idea_id: str, client_name: str = "") -> dict | None:
     """Turn a viable idea into a tracked project."""
-    idea = models.get_idea(idea_id)
-    if not idea:
-        return None
-    project = models.create_project(name=idea["title"], idea_id=idea_id, client_name=client_name)
-    models.set_idea_status(idea_id, "Promoted")
-    return project
+    return models.promote_idea_to_project(idea_id, client_name)
 
 
 @mcp.tool()
@@ -148,8 +143,57 @@ def set_lead_status(lead_id: str, status: str, itflow_client_id: str = "") -> di
 @mcp.tool()
 def digest() -> dict:
     """One snapshot of what needs attention: ideas to review, top ideas
-    to pursue, active/stale projects, open leads."""
+    to pursue, active/stale projects, open leads, pending approvals."""
     return models.digest()
+
+
+# ------------------------------------------------------------ approvals ----
+
+@mcp.tool()
+def request_approval(
+    kind: str, summary: str, diff: str, apply_fn: str,
+    apply_args: dict | None = None, entity: str = "", entity_id: str = "",
+    expires_in_days: float = 7,
+) -> dict:
+    """Propose a write for a human to approve instead of applying it now —
+    use this for anything consequential (promoting an idea, closing a
+    lead as Won/Lost, moving a project's status) rather than calling the
+    direct tool. apply_fn must be one of the registered actions:
+    set_idea_status, promote_idea_to_project, set_project_status,
+    set_lead_status. apply_args are the exact kwargs that action needs
+    (e.g. {"idea_id": "idea_abc123", "status": "Promoted"}). summary is a
+    one-line human-readable description; diff is a short before/after (or
+    plain description of the change) for the approvals screen. The
+    request sits as 'pending' until approved, rejected, or it expires
+    after expires_in_days (default 7) with no decision."""
+    return models.request_approval(
+        kind=kind, summary=summary, diff=diff, apply_fn=apply_fn,
+        apply_args=apply_args, entity=entity, entity_id=entity_id,
+        expires_in_days=expires_in_days,
+    )
+
+
+@mcp.tool()
+def list_approvals(status: str | None = None) -> list[dict]:
+    """List approval requests. status: pending, applied, rejected,
+    expired, failed, or omit for all. Expired pending ones are marked
+    expired automatically whenever this is called."""
+    return models.list_approvals(status)
+
+
+@mcp.tool()
+def get_approval(approval_id: str) -> dict | None:
+    """Get one approval request's full record, including its apply_args."""
+    return models.get_approval(approval_id)
+
+
+@mcp.tool()
+def decide_approval(approval_id: str, decision: str, note: str = "") -> dict | None:
+    """Approve or reject a pending approval request. decision: 'approve'
+    (actually runs its registered action and records whether that
+    succeeded) or 'reject' (closes it out, nothing is applied). Has no
+    effect on a request that's already been decided or has expired."""
+    return models.decide_approval(approval_id, decision, note)
 
 
 @mcp.tool()

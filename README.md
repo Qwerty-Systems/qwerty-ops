@@ -170,6 +170,18 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
 - Leads carry an `itflow_client_id` field — once a lead becomes a real
   client, create them in ITFlow (`itflow_create_client`) and link the
   lead to that id with `set_lead_status`.
+- For anything consequential, the agent can propose instead of act:
+  `POST /approvals` (or the `request_approval` MCP tool) with
+  `apply_fn` (one of `set_idea_status`, `promote_idea_to_project`,
+  `set_project_status`, `set_lead_status`) and the exact `apply_args`
+  that action needs. It sits as `pending` — see them with
+  `GET /approvals?status=pending` (also on `digest`) — until a human
+  calls `POST /approvals/{id}/decide {"decision": "approve"}` (actually
+  runs the action) or `"reject"` (closes it, nothing runs). Left
+  undecided, it auto-expires after `expires_in_days` (default 7) and is
+  never applied. `apply_fn` is checked against an allowlist both when
+  the approval is requested and when it's decided, so nothing outside
+  those four actions can be triggered this way yet.
 
 ## Suggested next rounds, once this is in daily use
 
@@ -189,10 +201,15 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    over everything above (projects, ideas, career, finance), with source
    citations back to the record it's answering from. Not started; the MCP
    servers here are the tools it would call.
-6. **Approvals queue** — the design's **Approvals** screen (every pending
-   agent write, with a diff, expiring after 7 days) isn't built yet;
-   right now the MCP tools here execute writes directly. The `approvals`
-   table exists in the schema; the CRUD/API/MCP layer on top doesn't yet.
+6. ~~**Approvals queue**~~ — built: `request_approval` /
+   `decide_approval` / `list_approvals` / `get_approval`, gated by an
+   allowlist of applyable actions (see "Using qwerty-ops day to day"
+   above). The existing direct-write tools (`set_idea_status`,
+   `promote_idea_to_project`, etc.) still apply immediately when called
+   directly — routing the agent to prefer `request_approval` for
+   consequential calls is a prompt/agent-config choice, not yet
+   enforced server-side. Widening the allowlist to more actions (task
+   status, finance categorization once that lands) is a follow-up.
 7. **A real auth story** for `qwerty-ops` and `itflow-bridge` (an API key
    header, same pattern as ITFlow) before anything but your own agent can
    reach them — right now they trust whatever can connect.
@@ -200,7 +217,7 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 8 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 14 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 
