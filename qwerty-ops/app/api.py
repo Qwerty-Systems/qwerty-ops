@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import models
+from . import queue as job_queue
 
 models.init_db()
 
@@ -63,6 +64,11 @@ class LeadIn(BaseModel):
 class StatusIn(BaseModel):
     status: str
     note: str = ""
+
+
+class JobIn(BaseModel):
+    kind: str
+    args: dict = {}
 
 
 # --------------------------------------------------------------- ideas -----
@@ -171,6 +177,23 @@ def api_lead_status(lead_id: str, body: StatusIn, itflow_client_id: str = ""):
     if not lead:
         raise HTTPException(404, "lead not found")
     return lead
+
+
+# ---------------------------------------------------------- home jobs -----
+
+@app.post("/jobs")
+def api_push_job(job: JobIn):
+    """Queue a job for the home-PC worker (Ollama calls, KinectSuite, etc).
+    Poll /jobs/{id}/result for the outcome."""
+    return job_queue.push_job(job.kind, job.args)
+
+
+@app.get("/jobs/{job_id}/result")
+def api_job_result(job_id: str):
+    result = job_queue.get_result(job_id)
+    if result is None:
+        return JSONResponse(status_code=202, content={"status": "pending"})
+    return result
 
 
 # -------------------------------------------------------------- digest -----

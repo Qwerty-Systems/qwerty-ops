@@ -1,21 +1,55 @@
 # Run on the Linode box, alongside your existing ITFlow and other sites.
-# Only adds two new containers on their own ports -- nothing here touches
-# ITFlow or anything else already running. Check these ports are free
-# first: ss -tlnp | grep -E '8900|8902'
+# Adds qwerty-ops, itflow-bridge, and now its own Postgres + Redis --
+# nothing here touches ITFlow or anything else already running. Check
+# these ports are free first: ss -tlnp | grep -E '8900|8902|5433|6380'
+# (Postgres/Redis are on non-default host ports so they never collide
+# with ITFlow's own MariaDB or anything else already listening.)
 #
 # Usage:
-#   cp .env.example .env   # fill in ITFLOW_BASE_URL and ITFLOW_API_KEY
+#   cp .env.example .env   # fill in ITFLOW_BASE_URL, ITFLOW_API_KEY, QWERTYOPS_DB_PASSWORD
 #   docker compose up -d --build
+#
+# Home PC (not part of this compose file -- run separately, nothing here
+# needs an inbound port at home):
+#   export REDIS_URL=redis://<how you reach this box's redis>:6380/0
+#   python3 qwerty-ops/scripts/home_worker.py
 
 services:
+  qwerty-ops-db:
+    image: postgres:16-alpine
+    container_name: qwerty-ops-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qwerty_ops
+      POSTGRES_USER: qwerty_ops
+      POSTGRES_PASSWORD: ${QWERTYOPS_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"   # off the default 5432 so it never fights ITFlow's own DB
+    volumes:
+      - qwerty-ops-db-data:/var/lib/postgresql/data
+
+  qwerty-ops-redis:
+    image: redis:7-alpine
+    container_name: qwerty-ops-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6380:6379"   # off the default 6379 for the same reason
+    volumes:
+      - qwerty-ops-redis-data:/data
+
   qwerty-ops:
     build: ./qwerty-ops
     container_name: qwerty-ops
     restart: unless-stopped
+    depends_on:
+      - qwerty-ops-db
+      - qwerty-ops-redis
+    environment:
+      DATABASE_URL: postgresql+psycopg2://qwerty_ops:${QWERTYOPS_DB_PASSWORD}@qwerty-ops-db:5432/qwerty_ops
+      REDIS_URL: redis://qwerty-ops-redis:6379/0
     ports:
       - "127.0.0.1:8900:8900"   # put behind your existing reverse proxy; don't expose directly
-    volumes:
-      - qwerty-ops-data:/data
 
   itflow-bridge:
     build: ./itflow-bridge
@@ -28,4 +62,5 @@ services:
       - "127.0.0.1:8902:8902"   # MCP over HTTP, same story: proxy it, don't expose it raw
 
 volumes:
-  qwerty-ops-data:
+  qwerty-ops-db-data:
+  qwerty-ops-redis-data:

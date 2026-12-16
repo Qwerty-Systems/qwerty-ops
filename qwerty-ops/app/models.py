@@ -1,101 +1,161 @@
-"""SQLite schema and dataclasses for qwerty-ops.
+"""Data layer for qwerty-ops, on SQLAlchemy Core so the same code runs
+against Postgres in production and SQLite for local dev/tests.
 
-One file, no ORM: this is a thin, easy-to-read data layer, matching the
-spirit of jobpipe's store.py. Swap in SQLAlchemy later if it grows.
+Set DATABASE_URL to point at Postgres, e.g.
+    postgresql+psycopg2://qwerty:secret@localhost:5432/qwerty_ops
+With DATABASE_URL unset, falls back to a SQLite file under QWERTYOPS_HOME
+(or ~/.qwerty-ops) — convenient for local dev and the test suite, same
+default as before this migration.
 """
 from __future__ import annotations
 
-import sqlite3
+import os
 import time
 import uuid
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-DB_PATH = Path(__import__("os").environ.get("QWERTYOPS_HOME", str(Path.home() / ".qwerty-ops"))) / "qwerty-ops.db"
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 
 
-def _conn() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB_PATH)
-    c.row_factory = sqlite3.Row
-    c.execute("PRAGMA foreign_keys = ON")
-    return c
+def _database_url() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        return url
+    home = Path(os.environ.get("QWERTYOPS_HOME", str(Path.home() / ".qwerty-ops")))
+    home.mkdir(parents=True, exist_ok=True)
+    return f"sqlite:///{home / 'qwerty-ops.db'}"
+
+
+def _make_engine() -> Engine:
+    url = _database_url()
+    kwargs = {"future": True}
+    if url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+    return create_engine(url, **kwargs)
+
+
+ENGINE: Engine = _make_engine()
+
+# Autoincrementing ids differ by backend only in their DDL spelling; every
+# other table here uses the same app-generated text ids either way, so the
+# schema below is identical across SQLite and Postgres.
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS ideas (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    target_client_type TEXT,
+    est_effort_days DOUBLE PRECISION,
+    est_cost_kes DOUBLE PRECISION,
+    est_revenue_year1_kes DOUBLE PRECISION,
+    market_signal INTEGER,
+    strategic_fit INTEGER,
+    technical_fit INTEGER,
+    notes TEXT,
+    viability_score DOUBLE PRECISION,
+    viability_verdict TEXT,
+    viability_breakdown TEXT,
+    status TEXT NOT NULL DEFAULT 'New',
+    created_at DOUBLE PRECISION,
+    updated_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+    id TEXT PRIMARY KEY,
+    idea_id TEXT REFERENCES ideas(id),
+    name TEXT NOT NULL,
+    client_name TEXT,
+    itflow_client_id TEXT,
+    status TEXT NOT NULL DEFAULT 'Planning',
+    start_date TEXT,
+    target_date TEXT,
+    budget_kes DOUBLE PRECISION,
+    notes TEXT,
+    created_at DOUBLE PRECISION,
+    updated_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    title TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Todo',
+    due_date TEXT,
+    notes TEXT,
+    created_at DOUBLE PRECISION,
+    updated_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS leads (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    source TEXT,
+    contact TEXT,
+    interest TEXT,
+    status TEXT NOT NULL DEFAULT 'New',
+    itflow_client_id TEXT,
+    notes TEXT,
+    created_at DOUBLE PRECISION,
+    updated_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id TEXT PRIMARY KEY,
+    entity TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT,
+    at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS approvals (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    entity TEXT,
+    entity_id TEXT,
+    summary TEXT NOT NULL,
+    diff TEXT NOT NULL,
+    apply_fn TEXT NOT NULL,
+    apply_args TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at DOUBLE PRECISION,
+    decided_at DOUBLE PRECISION,
+    expires_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS finance_transactions (
+    id TEXT PRIMARY KEY,
+    occurred_at DOUBLE PRECISION,
+    counterparty TEXT,
+    mpesa_code TEXT,
+    amount_kes DOUBLE PRECISION NOT NULL,
+    direction TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Uncategorized',
+    source TEXT NOT NULL DEFAULT 'sms_stat',
+    raw_sms TEXT,
+    created_at DOUBLE PRECISION
+);
+"""
 
 
 def init_db() -> None:
-    with _conn() as c:
-        c.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS ideas (
-                id TEXT PRIMARY KEY,
-                title TEXT NOT NULL,
-                description TEXT,
-                target_client_type TEXT,
-                est_effort_days REAL,
-                est_cost_kes REAL,
-                est_revenue_year1_kes REAL,
-                market_signal INTEGER,
-                strategic_fit INTEGER,
-                technical_fit INTEGER,
-                notes TEXT,
-                viability_score REAL,
-                viability_verdict TEXT,
-                viability_breakdown TEXT,
-                status TEXT NOT NULL DEFAULT 'New',
-                created_at REAL,
-                updated_at REAL
-            );
+    with ENGINE.begin() as c:
+        for stmt in _SCHEMA.strip().split(";\n\n"):
+            stmt = stmt.strip()
+            if stmt:
+                c.execute(text(stmt))
 
-            CREATE TABLE IF NOT EXISTS projects (
-                id TEXT PRIMARY KEY,
-                idea_id TEXT REFERENCES ideas(id),
-                name TEXT NOT NULL,
-                client_name TEXT,
-                itflow_client_id TEXT,
-                status TEXT NOT NULL DEFAULT 'Planning',
-                start_date TEXT,
-                target_date TEXT,
-                budget_kes REAL,
-                notes TEXT,
-                created_at REAL,
-                updated_at REAL
-            );
 
-            CREATE TABLE IF NOT EXISTS tasks (
-                id TEXT PRIMARY KEY,
-                project_id TEXT NOT NULL REFERENCES projects(id),
-                title TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'Todo',
-                due_date TEXT,
-                notes TEXT,
-                created_at REAL,
-                updated_at REAL
-            );
+def _rows(result) -> list[dict]:
+    return [dict(r._mapping) for r in result]
 
-            CREATE TABLE IF NOT EXISTS leads (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                source TEXT,
-                contact TEXT,
-                interest TEXT,
-                status TEXT NOT NULL DEFAULT 'New',
-                itflow_client_id TEXT,
-                notes TEXT,
-                created_at REAL,
-                updated_at REAL
-            );
 
-            CREATE TABLE IF NOT EXISTS audit_log (
-                id TEXT PRIMARY KEY,
-                entity TEXT NOT NULL,
-                entity_id TEXT NOT NULL,
-                action TEXT NOT NULL,
-                detail TEXT,
-                at REAL
-            );
-            """
-        )
+def _row(result) -> Optional[dict]:
+    r = result.first()
+    return dict(r._mapping) if r else None
 
 
 def new_id(prefix: str) -> str:
@@ -107,10 +167,12 @@ def now() -> float:
 
 
 def log(entity: str, entity_id: str, action: str, detail: str = "") -> None:
-    with _conn() as c:
+    with ENGINE.begin() as c:
         c.execute(
-            "INSERT INTO audit_log (id, entity, entity_id, action, detail, at) VALUES (?,?,?,?,?,?)",
-            (new_id("log"), entity, entity_id, action, detail, now()),
+            text("INSERT INTO audit_log (id, entity, entity_id, action, detail, at) "
+                 "VALUES (:id, :entity, :entity_id, :action, :detail, :at)"),
+            {"id": new_id("log"), "entity": entity, "entity_id": entity_id,
+             "action": action, "detail": detail, "at": now()},
         )
 
 
@@ -197,39 +259,47 @@ def create_idea(idea: Idea) -> dict:
         idea.est_revenue_year1_kes,
     )
     t = now()
-    with _conn() as c:
+    with ENGINE.begin() as c:
         c.execute(
-            """INSERT INTO ideas (id, title, description, target_client_type, est_effort_days,
+            text("""INSERT INTO ideas (id, title, description, target_client_type, est_effort_days,
                est_cost_kes, est_revenue_year1_kes, market_signal, strategic_fit, technical_fit,
                notes, viability_score, viability_verdict, viability_breakdown, status,
                created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (
-                idea.id, idea.title, idea.description, idea.target_client_type,
-                idea.est_effort_days, idea.est_cost_kes, idea.est_revenue_year1_kes,
-                idea.market_signal, idea.strategic_fit, idea.technical_fit, idea.notes,
-                score, verdict, str(breakdown), idea.status, t, t,
-            ),
+               VALUES (:id, :title, :description, :target_client_type, :est_effort_days,
+               :est_cost_kes, :est_revenue_year1_kes, :market_signal, :strategic_fit, :technical_fit,
+               :notes, :viability_score, :viability_verdict, :viability_breakdown, :status,
+               :created_at, :updated_at)"""),
+            {
+                "id": idea.id, "title": idea.title, "description": idea.description,
+                "target_client_type": idea.target_client_type,
+                "est_effort_days": idea.est_effort_days, "est_cost_kes": idea.est_cost_kes,
+                "est_revenue_year1_kes": idea.est_revenue_year1_kes,
+                "market_signal": idea.market_signal, "strategic_fit": idea.strategic_fit,
+                "technical_fit": idea.technical_fit, "notes": idea.notes,
+                "viability_score": score, "viability_verdict": verdict,
+                "viability_breakdown": str(breakdown), "status": idea.status,
+                "created_at": t, "updated_at": t,
+            },
         )
     log("idea", idea.id, "created", idea.title)
     return get_idea(idea.id)
 
 
 def get_idea(idea_id: str) -> Optional[dict]:
-    with _conn() as c:
-        row = c.execute("SELECT * FROM ideas WHERE id=?", (idea_id,)).fetchone()
-        return dict(row) if row else None
+    with ENGINE.connect() as c:
+        return _row(c.execute(text("SELECT * FROM ideas WHERE id=:id"), {"id": idea_id}))
 
 
 def list_ideas(status: Optional[str] = None) -> list[dict]:
-    with _conn() as c:
+    with ENGINE.connect() as c:
         if status:
-            rows = c.execute(
-                "SELECT * FROM ideas WHERE status=? ORDER BY viability_score DESC", (status,)
-            ).fetchall()
+            result = c.execute(
+                text("SELECT * FROM ideas WHERE status=:status ORDER BY viability_score DESC"),
+                {"status": status},
+            )
         else:
-            rows = c.execute("SELECT * FROM ideas ORDER BY viability_score DESC").fetchall()
-        return [dict(r) for r in rows]
+            result = c.execute(text("SELECT * FROM ideas ORDER BY viability_score DESC"))
+        return _rows(result)
 
 
 def rescore_idea(idea_id: str, **overrides) -> Optional[dict]:
@@ -241,23 +311,28 @@ def rescore_idea(idea_id: str, **overrides) -> Optional[dict]:
         idea["market_signal"], idea["strategic_fit"], idea["technical_fit"],
         idea["est_effort_days"], idea["est_cost_kes"], idea["est_revenue_year1_kes"],
     )
-    with _conn() as c:
+    with ENGINE.begin() as c:
         c.execute(
-            """UPDATE ideas SET market_signal=?, strategic_fit=?, technical_fit=?,
-               est_effort_days=?, est_cost_kes=?, est_revenue_year1_kes=?,
-               viability_score=?, viability_verdict=?, viability_breakdown=?, updated_at=?
-               WHERE id=?""",
-            (idea["market_signal"], idea["strategic_fit"], idea["technical_fit"],
-             idea["est_effort_days"], idea["est_cost_kes"], idea["est_revenue_year1_kes"],
-             score, verdict, str(breakdown), now(), idea_id),
+            text("""UPDATE ideas SET market_signal=:market_signal, strategic_fit=:strategic_fit,
+               technical_fit=:technical_fit, est_effort_days=:est_effort_days,
+               est_cost_kes=:est_cost_kes, est_revenue_year1_kes=:est_revenue_year1_kes,
+               viability_score=:viability_score, viability_verdict=:viability_verdict,
+               viability_breakdown=:viability_breakdown, updated_at=:updated_at
+               WHERE id=:id"""),
+            {"market_signal": idea["market_signal"], "strategic_fit": idea["strategic_fit"],
+             "technical_fit": idea["technical_fit"], "est_effort_days": idea["est_effort_days"],
+             "est_cost_kes": idea["est_cost_kes"], "est_revenue_year1_kes": idea["est_revenue_year1_kes"],
+             "viability_score": score, "viability_verdict": verdict,
+             "viability_breakdown": str(breakdown), "updated_at": now(), "id": idea_id},
         )
     log("idea", idea_id, "rescored", f"{verdict} ({score})")
     return get_idea(idea_id)
 
 
 def set_idea_status(idea_id: str, status: str) -> Optional[dict]:
-    with _conn() as c:
-        c.execute("UPDATE ideas SET status=?, updated_at=? WHERE id=?", (status, now(), idea_id))
+    with ENGINE.begin() as c:
+        c.execute(text("UPDATE ideas SET status=:status, updated_at=:updated_at WHERE id=:id"),
+                  {"status": status, "updated_at": now(), "id": idea_id})
     log("idea", idea_id, "status", status)
     return get_idea(idea_id)
 
@@ -271,42 +346,49 @@ def create_project(
 ) -> dict:
     pid = new_id("proj")
     t = now()
-    with _conn() as c:
+    with ENGINE.begin() as c:
         c.execute(
-            """INSERT INTO projects (id, idea_id, name, client_name, itflow_client_id,
+            text("""INSERT INTO projects (id, idea_id, name, client_name, itflow_client_id,
                status, start_date, target_date, budget_kes, notes, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (pid, idea_id, name, client_name, itflow_client_id, "Planning",
-             start_date, target_date, budget_kes, notes, t, t),
+               VALUES (:id, :idea_id, :name, :client_name, :itflow_client_id,
+               :status, :start_date, :target_date, :budget_kes, :notes, :created_at, :updated_at)"""),
+            {"id": pid, "idea_id": idea_id, "name": name, "client_name": client_name,
+             "itflow_client_id": itflow_client_id, "status": "Planning",
+             "start_date": start_date, "target_date": target_date,
+             "budget_kes": budget_kes, "notes": notes, "created_at": t, "updated_at": t},
         )
     log("project", pid, "created", name)
     return get_project(pid)
 
 
 def get_project(project_id: str) -> Optional[dict]:
-    with _conn() as c:
-        row = c.execute("SELECT * FROM projects WHERE id=?", (project_id,)).fetchone()
+    with ENGINE.connect() as c:
+        row = _row(c.execute(text("SELECT * FROM projects WHERE id=:id"), {"id": project_id}))
         if not row:
             return None
-        proj = dict(row)
-        proj["tasks"] = [dict(r) for r in c.execute(
-            "SELECT * FROM tasks WHERE project_id=? ORDER BY created_at", (project_id,)
-        ).fetchall()]
-        return proj
+        row["tasks"] = _rows(c.execute(
+            text("SELECT * FROM tasks WHERE project_id=:id ORDER BY created_at"),
+            {"id": project_id},
+        ))
+        return row
 
 
 def list_projects(status: Optional[str] = None) -> list[dict]:
-    with _conn() as c:
+    with ENGINE.connect() as c:
         if status:
-            rows = c.execute("SELECT * FROM projects WHERE status=? ORDER BY updated_at DESC", (status,)).fetchall()
+            result = c.execute(
+                text("SELECT * FROM projects WHERE status=:status ORDER BY updated_at DESC"),
+                {"status": status},
+            )
         else:
-            rows = c.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
-        return [dict(r) for r in rows]
+            result = c.execute(text("SELECT * FROM projects ORDER BY updated_at DESC"))
+        return _rows(result)
 
 
 def set_project_status(project_id: str, status: str, note: str = "") -> Optional[dict]:
-    with _conn() as c:
-        c.execute("UPDATE projects SET status=?, updated_at=? WHERE id=?", (status, now(), project_id))
+    with ENGINE.begin() as c:
+        c.execute(text("UPDATE projects SET status=:status, updated_at=:updated_at WHERE id=:id"),
+                  {"status": status, "updated_at": now(), "id": project_id})
     log("project", project_id, "status", f"{status} {note}".strip())
     return get_project(project_id)
 
@@ -314,18 +396,21 @@ def set_project_status(project_id: str, status: str, note: str = "") -> Optional
 def add_task(project_id: str, title: str, due_date: str = "", notes: str = "") -> dict:
     tid = new_id("task")
     t = now()
-    with _conn() as c:
+    with ENGINE.begin() as c:
         c.execute(
-            "INSERT INTO tasks (id, project_id, title, status, due_date, notes, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
-            (tid, project_id, title, "Todo", due_date, notes, t, t),
+            text("INSERT INTO tasks (id, project_id, title, status, due_date, notes, created_at, updated_at) "
+                 "VALUES (:id, :project_id, :title, :status, :due_date, :notes, :created_at, :updated_at)"),
+            {"id": tid, "project_id": project_id, "title": title, "status": "Todo",
+             "due_date": due_date, "notes": notes, "created_at": t, "updated_at": t},
         )
     log("task", tid, "created", title)
     return get_project(project_id)
 
 
 def set_task_status(task_id: str, status: str) -> None:
-    with _conn() as c:
-        c.execute("UPDATE tasks SET status=?, updated_at=? WHERE id=?", (status, now(), task_id))
+    with ENGINE.begin() as c:
+        c.execute(text("UPDATE tasks SET status=:status, updated_at=:updated_at WHERE id=:id"),
+                  {"status": status, "updated_at": now(), "id": task_id})
     log("task", task_id, "status", status)
 
 
@@ -334,38 +419,45 @@ def set_task_status(task_id: str, status: str) -> None:
 def create_lead(name: str, source: str = "", contact: str = "", interest: str = "", notes: str = "") -> dict:
     lid = new_id("lead")
     t = now()
-    with _conn() as c:
+    with ENGINE.begin() as c:
         c.execute(
-            """INSERT INTO leads (id, name, source, contact, interest, status, notes, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
-            (lid, name, source, contact, interest, "New", notes, t, t),
+            text("""INSERT INTO leads (id, name, source, contact, interest, status, notes, created_at, updated_at)
+               VALUES (:id, :name, :source, :contact, :interest, :status, :notes, :created_at, :updated_at)"""),
+            {"id": lid, "name": name, "source": source, "contact": contact, "interest": interest,
+             "status": "New", "notes": notes, "created_at": t, "updated_at": t},
         )
     log("lead", lid, "created", name)
     return get_lead(lid)
 
 
 def get_lead(lead_id: str) -> Optional[dict]:
-    with _conn() as c:
-        row = c.execute("SELECT * FROM leads WHERE id=?", (lead_id,)).fetchone()
-        return dict(row) if row else None
+    with ENGINE.connect() as c:
+        return _row(c.execute(text("SELECT * FROM leads WHERE id=:id"), {"id": lead_id}))
 
 
 def list_leads(status: Optional[str] = None) -> list[dict]:
-    with _conn() as c:
+    with ENGINE.connect() as c:
         if status:
-            rows = c.execute("SELECT * FROM leads WHERE status=? ORDER BY updated_at DESC", (status,)).fetchall()
+            result = c.execute(
+                text("SELECT * FROM leads WHERE status=:status ORDER BY updated_at DESC"),
+                {"status": status},
+            )
         else:
-            rows = c.execute("SELECT * FROM leads ORDER BY updated_at DESC").fetchall()
-        return [dict(r) for r in rows]
+            result = c.execute(text("SELECT * FROM leads ORDER BY updated_at DESC"))
+        return _rows(result)
 
 
 def set_lead_status(lead_id: str, status: str, itflow_client_id: str = "") -> Optional[dict]:
-    with _conn() as c:
+    with ENGINE.begin() as c:
         if itflow_client_id:
-            c.execute("UPDATE leads SET status=?, itflow_client_id=?, updated_at=? WHERE id=?",
-                      (status, itflow_client_id, now(), lead_id))
+            c.execute(
+                text("UPDATE leads SET status=:status, itflow_client_id=:itflow_client_id, "
+                     "updated_at=:updated_at WHERE id=:id"),
+                {"status": status, "itflow_client_id": itflow_client_id, "updated_at": now(), "id": lead_id},
+            )
         else:
-            c.execute("UPDATE leads SET status=?, updated_at=? WHERE id=?", (status, now(), lead_id))
+            c.execute(text("UPDATE leads SET status=:status, updated_at=:updated_at WHERE id=:id"),
+                      {"status": status, "updated_at": now(), "id": lead_id})
     log("lead", lead_id, "status", status)
     return get_lead(lead_id)
 

@@ -12,6 +12,7 @@ import sys
 from mcp.server.fastmcp import FastMCP
 
 from . import models
+from . import queue as job_queue
 
 models.init_db()
 
@@ -149,6 +150,20 @@ def digest() -> dict:
     """One snapshot of what needs attention: ideas to review, top ideas
     to pursue, active/stale projects, open leads."""
     return models.digest()
+
+
+@mcp.tool()
+def push_home_job(kind: str, args: dict | None = None) -> dict:
+    """Queue work for the home-PC worker — e.g. kind='ollama_chat' with
+    args={'messages': [...]} to run a local-model chat. Returns the job
+    record; use get_home_job_result(job_id) to poll for the outcome."""
+    return job_queue.push_job(kind, args or {})
+
+
+@mcp.tool()
+def get_home_job_result(job_id: str) -> dict | None:
+    """Poll a home-PC job's result. Returns None while still pending."""
+    return job_queue.get_result(job_id)
 
 
 if __name__ == "__main__":

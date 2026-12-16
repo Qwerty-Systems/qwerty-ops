@@ -25,7 +25,7 @@ duplicated so they stay current:
 
 | Piece | What it is | Status |
 |---|---|---|
-| `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads. FastAPI + SQLite, a dashboard, and an MCP server. | Built this session, tests passing. |
+| `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads, approvals, finance. FastAPI + Postgres (SQLite fallback for local dev), a Redis-backed home job queue, a dashboard, and an MCP server. | Built this session, tests passing. |
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
 | `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. Matches the **Career** screen in the design. |
 | `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse) and MCP server. | Separate track — bring in once the above is running day to day. Matches the **Lab** screen in the design. |
@@ -40,11 +40,14 @@ vault); nothing here replaces it.
 Linode (already runs ITFlow + other sites)        Your machine (heavy stuff)
 ├── ITFlow                      <─ bridge reads ──┤
 ├── qwerty-ops  (new, :8900)                      ├── Ollama / local models
-├── itflow-bridge  (new MCP, :8902)                ├── Obsidian (free) — local
-├── jobpipe UI + jobpipe-mcp                       │   knowledge base / vault
-└── reverse proxy (Caddy/nginx you already run)    ├── Hermes Desktop / Claude
-                                                    │   Desktop (the agent you
-                                                    │   actually talk to)
+├── qwerty-ops-db   (Postgres, 127.0.0.1:5433)     ├── Obsidian (free) — local
+├── qwerty-ops-redis (Redis, 127.0.0.1:6380)       │   knowledge base / vault
+├── itflow-bridge  (new MCP, :8902)                ├── Hermes Desktop / Claude
+├── jobpipe UI + jobpipe-mcp                        │   Desktop (the agent you
+└── reverse proxy (Caddy/nginx you already run)    │   actually talk to)
+                                                    ├── scripts/home_worker.py
+                                                    │   (pulls jobs off Redis,
+                                                    │   e.g. Ollama chat calls)
                                                     └── KinectSuite, sms_stat,
                                                         Cloudflare Tunnel client
 ```
@@ -75,21 +78,72 @@ If you do want it: run `cloudflared tunnel` on your machine pointing at
 `ollama.internal.qwerty.co.ke`, and put that in whichever `.env` needs to
 reach it. Keep it on a Cloudflare Access policy, not open to the internet.
 
-## Deploy the two new services (Linode)
+A different, simpler use of the same pattern doesn't need a tunnel at
+all: `scripts/home_worker.py` runs on your machine and *pulls* jobs off
+`qwerty-ops-redis` (nothing needs to reach in to your home PC — the
+worker reaches out). See "The home job queue" below.
+
+## Deploy the services (Linode)
 
 ```bash
 cd qwerty-stack
 cp .env.example .env
-nano .env                         # ITFLOW_BASE_URL + an API key from ITFlow's Settings -> API Keys
+nano .env   # ITFLOW_BASE_URL + API key, QWERTYOPS_DB_PASSWORD, and (if you
+            # want the daily backup script to also dump ITFlow) the
+            # ITFLOW_DB_* vars
 docker compose up -d --build
 curl localhost:8900/health        # qwerty-ops
 ```
 
-Put both behind your existing reverse proxy on subdomains (e.g.
-`ops.qwerty.co.ke` → `127.0.0.1:8900`, `itflow-bridge.qwerty.co.ke` →
-`127.0.0.1:8902`), with HTTPS and ideally Cloudflare Access in front —
-these hold business data and a key into ITFlow, so don't expose them
-unauthenticated.
+This brings up four containers: `qwerty-ops` (:8900), `itflow-bridge`
+(:8902), `qwerty-ops-db` (Postgres 16, bound to `127.0.0.1:5433` so it
+never collides with ITFlow's own MariaDB or anything else on the box),
+and `qwerty-ops-redis` (Redis 7, bound to `127.0.0.1:6380`). `qwerty-ops`
+talks to the first two over the compose network via `DATABASE_URL` and
+`REDIS_URL`, set automatically in `docker-compose.yml`. Both database
+ports are published to `127.0.0.1` only, not the public interface.
+
+Put the two HTTP services behind your existing reverse proxy on
+subdomains (e.g. `ops.qwerty.co.ke` → `127.0.0.1:8900`,
+`itflow-bridge.qwerty.co.ke` → `127.0.0.1:8902`), with HTTPS and ideally
+Cloudflare Access in front — these hold business data and a key into
+ITFlow, so don't expose them unauthenticated.
+
+### The home job queue
+
+`qwerty-ops` can hand work it can't or shouldn't do itself (chiefly:
+calling your local Ollama) to your home machine, without opening any
+inbound port there:
+
+1. On your machine: `cd qwerty-ops && pip install -e . && REDIS_URL=redis://ops.qwerty.co.ke:6380/0 python scripts/home_worker.py`
+   (point `REDIS_URL` at wherever Redis is reachable from home — over
+   the Cloudflare Tunnel above, a VPN, or Redis's own TLS/auth if you
+   expose it directly; the compose file only binds it to localhost on
+   the Linode box, so pick one of those routes).
+2. Anything that pushes a job — `POST /jobs {"kind": "ollama_chat", "args": {...}}`,
+   or the agent's `push_home_job` MCP tool — lands in the queue; the
+   worker on your machine picks it up, runs it (currently `ping` and
+   `ollama_chat`), and writes the result back.
+3. `GET /jobs/{id}/result` (or `get_home_job_result`) polls for it —
+   202 while pending, the result once the worker's done.
+
+If no worker is running, jobs just queue up; nothing times out or
+errors on the `qwerty-ops` side.
+
+### Backups
+
+`scripts/backup.sh` dumps both databases daily — `qwerty-ops`'s Postgres
+(`pg_dump`) and, if `ITFLOW_DB_*` is set in `.env`, ITFlow's MariaDB
+(`mariadb-dump`) — gzipped into `$BACKUP_DIR/postgres/` and
+`$BACKUP_DIR/mariadb/`. It keeps every daily backup for 7 days; after
+that it keeps only Sundays, and prunes those too after
+`WEEKLY_RETENTION_WEEKS` (default 8) weeks. Either dump is skipped
+cleanly (with a log line) if its password env var isn't set. Wire it up
+with cron:
+
+```bash
+crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly at 2am
+```
 
 ## Wire the agent
 
@@ -137,7 +191,8 @@ unauthenticated.
    servers here are the tools it would call.
 6. **Approvals queue** — the design's **Approvals** screen (every pending
    agent write, with a diff, expiring after 7 days) isn't built yet;
-   right now the MCP tools here execute writes directly.
+   right now the MCP tools here execute writes directly. The `approvals`
+   table exists in the schema; the CRUD/API/MCP layer on top doesn't yet.
 7. **A real auth story** for `qwerty-ops` and `itflow-bridge` (an API key
    header, same pattern as ITFlow) before anything but your own agent can
    reach them — right now they trust whatever can connect.
@@ -145,6 +200,14 @@ unauthenticated.
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 5 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 8 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
+
+`qwerty-ops`'s tests run against a local SQLite file by default — no
+setup needed. Set `DATABASE_URL` to point them at a real Postgres
+instead (e.g. `postgresql+psycopg2://postgres:postgres@localhost:5432/qwerty_ops_test`)
+to test against the same engine production uses; the three queue tests
+need a local `redis-server` reachable at `REDIS_URL` (default
+`redis://localhost:6379/0`) and skip themselves cleanly if one isn't
+running.

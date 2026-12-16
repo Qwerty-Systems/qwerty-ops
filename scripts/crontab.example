@@ -1,0 +1,4 @@
+# Daily backups of qwerty-ops's Postgres and ITFlow's MariaDB, 2am server time.
+# Install with: crontab -e, then paste a line like this (adjust the path):
+#
+# 0 2 * * * cd /opt/qwerty-ops && set -a && . ./.env && set +a && ./scripts/backup.sh >> /var/log/qwerty-systems-backup.log 2>&1
