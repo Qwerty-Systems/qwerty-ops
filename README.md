@@ -83,7 +83,18 @@ all: `scripts/home_worker.py` runs on your machine and *pulls* jobs off
 `qwerty-ops-redis` (nothing needs to reach in to your home PC — the
 worker reaches out). See "The home job queue" below.
 
-## Deploy the services (Linode)
+## Deploy
+
+Two separate compose files, same `.env` format, same port numbers (so
+the two are never both bindable on one host by accident):
+
+- **`docker-compose.cloud.yml`** — the Linode box, alongside your
+  existing ITFlow and other sites.
+- **`docker-compose.local.yml`** — your own machine (e.g. the ProBook),
+  for development; container names are suffixed `-local` and nothing
+  restarts automatically on reboot. Skip it entirely for a faster loop:
+  `pip install -e .` with no `DATABASE_URL` set falls back to a local
+  SQLite file.
 
 ```bash
 cd qwerty-stack
@@ -91,23 +102,26 @@ cp .env.example .env
 nano .env   # ITFLOW_BASE_URL + API key, QWERTYOPS_DB_PASSWORD, and (if you
             # want the daily backup script to also dump ITFlow) the
             # ITFLOW_DB_* vars
-docker compose up -d --build
+docker compose -f docker-compose.cloud.yml up -d --build   # or docker-compose.local.yml
 curl localhost:8900/health        # qwerty-ops
 ```
 
-This brings up four containers: `qwerty-ops` (:8900), `itflow-bridge`
-(:8902), `qwerty-ops-db` (Postgres 16, bound to `127.0.0.1:5433` so it
-never collides with ITFlow's own MariaDB or anything else on the box),
-and `qwerty-ops-redis` (Redis 7, bound to `127.0.0.1:6380`). `qwerty-ops`
-talks to the first two over the compose network via `DATABASE_URL` and
-`REDIS_URL`, set automatically in `docker-compose.yml`. Both database
-ports are published to `127.0.0.1` only, not the public interface.
+Either file brings up four containers: `qwerty-ops` (:8900),
+`itflow-bridge` (:8902), `qwerty-ops-db` (Postgres 16, bound to
+`127.0.0.1:5433` so it never collides with ITFlow's own MariaDB or
+anything else on the box), and `qwerty-ops-redis` (Redis 7, bound to
+`127.0.0.1:6380`). `qwerty-ops` talks to the first two over the compose
+network via `DATABASE_URL` and `REDIS_URL`, set automatically in
+whichever compose file you ran. Both database ports are published to
+`127.0.0.1` only, not the public interface.
 
-Put the two HTTP services behind your existing reverse proxy on
-subdomains (e.g. `ops.qwerty.co.ke` → `127.0.0.1:8900`,
-`itflow-bridge.qwerty.co.ke` → `127.0.0.1:8902`), with HTTPS and ideally
-Cloudflare Access in front — these hold business data and a key into
-ITFlow, so don't expose them unauthenticated.
+On the Linode box, put the two HTTP services behind your existing
+reverse proxy on subdomains (e.g. `ops.qwerty.co.ke` →
+`127.0.0.1:8900`, `itflow-bridge.qwerty.co.ke` → `127.0.0.1:8902`),
+with HTTPS and ideally Cloudflare Access in front — these hold business
+data and a key into ITFlow, so don't expose them unauthenticated. On
+your own machine there's no reverse proxy needed — just hit
+`localhost:8900` directly.
 
 ### The home job queue
 

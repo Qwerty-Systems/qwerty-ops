@@ -1,13 +1,18 @@
-# Run on the Linode box, alongside your existing ITFlow and other sites.
-# Adds qwerty-ops, itflow-bridge, and now its own Postgres + Redis --
-# nothing here touches ITFlow or anything else already running. Check
-# these ports are free first: ss -tlnp | grep -E '8900|8902|5433|6380'
+# CLOUD: run this on the Linode box, alongside your existing ITFlow and
+# other sites. Adds qwerty-ops, itflow-bridge, and their own Postgres +
+# Redis -- nothing here touches ITFlow or anything else already running.
+# Check these ports are free first: ss -tlnp | grep -E '8900|8902|5433|6380'
 # (Postgres/Redis are on non-default host ports so they never collide
-# with ITFlow's own MariaDB or anything else already listening.)
+# with ITFlow's own MariaDB or anything else already listening -- and so
+# the same ports never clash with docker-compose.local.yml either, if
+# you ever run both on one machine at once.)
+#
+# For your own laptop instead, use docker-compose.local.yml -- see its
+# header for why it's a separate file.
 #
 # Usage:
 #   cp .env.example .env   # fill in ITFLOW_BASE_URL, ITFLOW_API_KEY, QWERTYOPS_DB_PASSWORD
-#   docker compose up -d --build
+#   docker compose -f docker-compose.cloud.yml up -d --build
 #
 # Home PC (not part of this compose file -- run separately, nothing here
 # needs an inbound port at home):

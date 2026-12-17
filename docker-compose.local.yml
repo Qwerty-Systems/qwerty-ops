@@ -1,0 +1,81 @@
+# LOCAL: run this on your own machine (e.g. the ProBook) for development
+# -- full Postgres/Redis parity with the cloud box, without touching
+# anything on Linode. For a quicker loop that skips Docker entirely, you
+# don't need this file at all: just run qwerty-ops with
+# `pip install -e .` and no DATABASE_URL set, and it falls back to a
+# local SQLite file under ~/.qwerty-ops (see qwerty-ops/README.md).
+#
+# Uses the same non-default host ports as docker-compose.cloud.yml
+# (5433/6380/8900/8902) so the two files are never accidentally
+# bindable at the same time on one host, and so anything in the docs
+# that mentions a port number stays correct whichever one you're running.
+# Container names are suffixed "-local" for the same reason: so the two
+# stacks can coexist (even if you'd rarely want them to) without a
+# container-name clash.
+#
+# Ollama is NOT a service here -- it's assumed to already be running
+# natively on this machine (http://127.0.0.1:11434), same as any other
+# day. Since this compose's Redis is local too, scripts/home_worker.py
+# doesn't need a tunnel or any of the cloud setup -- just:
+#   REDIS_URL=redis://localhost:6380/0 python3 qwerty-ops/scripts/home_worker.py
+#
+# Usage:
+#   cp .env.example .env   # QWERTYOPS_DB_PASSWORD is enough to get going;
+#                           # leave ITFLOW_* blank unless you're testing
+#                           # against a real (or staging) ITFlow from here
+#   docker compose -f docker-compose.local.yml up -d --build
+#   curl localhost:8900/health
+
+services:
+  qwerty-ops-db:
+    image: postgres:16-alpine
+    container_name: qwerty-ops-db-local
+    restart: "no"
+    environment:
+      POSTGRES_DB: qwerty_ops
+      POSTGRES_USER: qwerty_ops
+      POSTGRES_PASSWORD: ${QWERTYOPS_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - qwerty-ops-db-local-data:/var/lib/postgresql/data
+
+  qwerty-ops-redis:
+    image: redis:7-alpine
+    container_name: qwerty-ops-redis-local
+    restart: "no"
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - qwerty-ops-redis-local-data:/data
+
+  qwerty-ops:
+    build: ./qwerty-ops
+    container_name: qwerty-ops-local
+    restart: "no"
+    depends_on:
+      - qwerty-ops-db
+      - qwerty-ops-redis
+    environment:
+      DATABASE_URL: postgresql+psycopg2://qwerty_ops:${QWERTYOPS_DB_PASSWORD}@qwerty-ops-db:5432/qwerty_ops
+      REDIS_URL: redis://qwerty-ops-redis:6379/0
+    ports:
+      - "127.0.0.1:8900:8900"
+
+  # Optional -- only needed if you're testing the ITFlow integration from
+  # here rather than against the cloud box directly. Leave ITFLOW_BASE_URL
+  # unset in .env and this just won't have anything to talk to.
+  itflow-bridge:
+    build: ./itflow-bridge
+    container_name: itflow-bridge-local
+    restart: "no"
+    environment:
+      ITFLOW_BASE_URL: ${ITFLOW_BASE_URL}
+      ITFLOW_API_KEY: ${ITFLOW_API_KEY}
+    ports:
+      - "127.0.0.1:8902:8902"
+
+volumes:
+  qwerty-ops-db-local-data:
+  qwerty-ops-redis-local-data:
