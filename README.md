@@ -25,7 +25,7 @@ duplicated so they stay current:
 
 | Piece | What it is | Status |
 |---|---|---|
-| `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads, approvals, finance. FastAPI + Postgres (SQLite fallback for local dev), a Redis-backed home job queue, a dashboard, and an MCP server. | Built this session, tests passing. |
+| `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads, approvals, finance (sms_stat bridge), and a chat surface over a home Ollama model. FastAPI + Postgres (SQLite fallback for local dev), a Redis-backed home job queue, a dashboard, and an MCP server. | Built this session, tests passing. |
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
 | `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. Matches the **Career** screen in the design. |
 | `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse) and MCP server. | Separate track — bring in once the above is running day to day. Matches the **Lab** screen in the design. |
@@ -196,6 +196,18 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
   `POST /finance/transactions/{id}/category` recategorizes one by hand;
   `GET /finance/export.csv` re-exports what's stored (for the screen's
   own "CSV export" button).
+- **Agent chat** (the **Agent** screen) — `POST /chat {"message": "..."}`
+  (omit `conversation_id` to start a new one) stores the message, builds
+  source citations from a keyword search over ideas/projects/leads (and
+  a finance summary for money-shaped questions), and hands the actual
+  reply to the home job queue as an `ollama_chat` job — so it needs
+  `scripts/home_worker.py` running at home and reachable, same as any
+  other home job. The reply comes back `"pending"`; `GET
+  /chat/{conversation_id}` resolves it against the job queue on every
+  read, filling it in once the worker's answered (or marking it
+  `"error"` if the job failed). This is a fallback chat surface for when
+  you're away from Hermes/Claude Desktop, not a replacement for it —
+  that agent already has every MCP tool here directly.
 
 ## Suggested next rounds, once this is in daily use
 
@@ -214,10 +226,14 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    sms_stat to push its export automatically (e.g. on a schedule, via
    Cloudflare Tunnel or a share-to intent) is a follow-up if the manual
    step gets old.
-5. **Agent chat surface** — the design's **Agent** screen is a chat UI
-   over everything above (projects, ideas, career, finance), with source
-   citations back to the record it's answering from. Not started; the MCP
-   servers here are the tools it would call.
+5. ~~**Agent chat surface**~~ — built, as a lightweight fallback for when
+   you're not at Hermes/Claude Desktop, not a second agent: a browser
+   chat (`POST /chat`, `GET /chat`, `GET /chat/{id}`) that does a naive
+   keyword search across ideas/projects/leads (plus a finance summary
+   for money-shaped questions) for source citations, then answers via
+   your own home Ollama model over the job queue — see "Using
+   qwerty-ops day to day". Swapping the keyword search for real
+   retrieval, and covering career/KinectSuite too, are follow-ups.
 6. ~~**Approvals queue**~~ — built: `request_approval` /
    `decide_approval` / `list_approvals` / `get_approval`, gated by an
    allowlist of applyable actions (see "Using qwerty-ops day to day"
@@ -234,7 +250,7 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 21 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 29 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

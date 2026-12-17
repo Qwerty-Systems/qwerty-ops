@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
+from . import chat
 from . import finance
 from . import models
 from . import queue as job_queue
@@ -86,6 +87,12 @@ class ApprovalIn(BaseModel):
 class DecisionIn(BaseModel):
     decision: str  # "approve" | "reject"
     note: str = ""
+
+
+class ChatIn(BaseModel):
+    message: str
+    conversation_id: Optional[str] = None
+    ollama_model: Optional[str] = None
 
 
 # --------------------------------------------------------------- ideas -----
@@ -281,6 +288,34 @@ def api_decide_approval(approval_id: str, body: DecisionIn):
     if not approval:
         raise HTTPException(404, "approval not found")
     return approval
+
+
+# ------------------------------------------------------------------ chat ----
+
+@app.post("/chat")
+def api_chat_send(body: ChatIn):
+    """Send a message. Omit conversation_id to start a new conversation.
+    The reply comes back 'pending' — poll GET /chat/{conversation_id}
+    (it resolves against the job queue on every read) until the
+    assistant message's status is 'complete' (or 'error' if the home
+    worker couldn't answer)."""
+    try:
+        return chat.send_message(body.conversation_id, body.message, body.ollama_model)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
+
+
+@app.get("/chat")
+def api_chat_list():
+    return chat.list_conversations()
+
+
+@app.get("/chat/{conversation_id}")
+def api_chat_get(conversation_id: str):
+    conv = chat.get_conversation(conversation_id)
+    if not conv:
+        raise HTTPException(404, "conversation not found")
+    return conv
 
 
 # ---------------------------------------------------------- home jobs -----

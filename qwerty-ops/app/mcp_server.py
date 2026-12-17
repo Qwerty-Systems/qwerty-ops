@@ -11,6 +11,7 @@ import sys
 
 from mcp.server.fastmcp import FastMCP
 
+from . import chat
 from . import finance
 from . import models
 from . import queue as job_queue
@@ -182,6 +183,38 @@ def finance_summary(months: int = 6) -> dict:
     """Monthly in/out/net/fees for the last `months` months, plus an
     all-time category breakdown and totals — the Finance screen's numbers."""
     return finance.summary(months)
+
+
+# ----------------------------------------------------------------- chat ----
+#
+# This agent (you) IS the agent the design spec describes — these tools
+# are for the *other*, lightweight chat surface qwerty-ops exposes in the
+# browser for when nobody's at an MCP-connected agent: it answers from a
+# home Ollama model via the job queue, not from you. Use these only if
+# asked to manage or inspect that chat surface itself (e.g. "what did the
+# web chat say earlier"), not as your own way of answering questions —
+# call the other tools here directly for that.
+
+@mcp.tool()
+def send_chat_message(message: str, conversation_id: str | None = None) -> dict:
+    """Send a message to the browser chat surface (answered by the home
+    Ollama model over the job queue, not by you). Omit conversation_id to
+    start a new conversation. Returns immediately with a 'pending' reply;
+    call get_chat_conversation to check whether it's resolved yet."""
+    return chat.send_message(conversation_id, message)
+
+
+@mcp.tool()
+def list_chat_conversations() -> list[dict]:
+    """List the browser chat surface's conversations, most recent first."""
+    return chat.list_conversations()
+
+
+@mcp.tool()
+def get_chat_conversation(conversation_id: str) -> dict | None:
+    """Get one chat conversation with all its messages. Resolves any
+    pending assistant replies against the job queue as it reads."""
+    return chat.get_conversation(conversation_id)
 
 
 # ------------------------------------------------------------ approvals ----

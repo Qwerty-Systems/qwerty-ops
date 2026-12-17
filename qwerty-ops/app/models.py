@@ -144,6 +144,24 @@ CREATE TABLE IF NOT EXISTS finance_transactions (
     raw_sms TEXT,
     created_at DOUBLE PRECISION
 );
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    created_at DOUBLE PRECISION,
+    updated_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    role TEXT NOT NULL,
+    content TEXT NOT NULL DEFAULT '',
+    sources TEXT,
+    status TEXT NOT NULL DEFAULT 'complete',
+    job_id TEXT,
+    created_at DOUBLE PRECISION
+);
 """
 
 
