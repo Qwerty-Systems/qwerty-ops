@@ -29,7 +29,7 @@ duplicated so they stay current:
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
 | `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. Matches the **Career** screen in the design. |
 | `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse) and MCP server. | Separate track — bring in once the above is running day to day. Matches the **Lab** screen in the design. |
-| `sms_stat` (yours, not touched) | Flutter app, Android-only, parses M-Pesa SMS into transaction analytics. | Not yet bridged into this stack. Matches the **Finance** screen in the design — not built yet; see Suggested next rounds. |
+| `sms_stat` (yours, not touched) | Flutter app, Android-only, parses M-Pesa SMS into transaction analytics. | Bridged via its own CSV export — see "Using qwerty-ops day to day". Matches the **Finance** screen in the design. |
 
 ITFlow itself keeps doing what it already does (clients, billing, tickets,
 vault); nothing here replaces it.
@@ -182,6 +182,20 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
   never applied. `apply_fn` is checked against an allowlist both when
   the approval is requested and when it's decided, so nothing outside
   those four actions can be triggered this way yet.
+- **sms_stat (Finance)** — sms_stat already has a CSV export matching its
+  `MpesaTransaction` model (Date, Time, Code, Type, Amount, Fee,
+  BalanceAfter, Counterparty, AccountOrPhone, SenderAddress, RawMessage);
+  share/save that export from the phone, then `POST /finance/import`
+  with the raw CSV as the body (or the agent's `import_finance_csv`
+  tool). It's matched by M-Pesa transaction type to a business category
+  (Paybill, P2P In/Out, Airtime, Salary, …) and deduplicated by M-Pesa
+  code, so re-importing an overlapping export is always safe.
+  `GET /finance/summary` gives the monthly in/out/net/fees and category
+  breakdown the **Finance** screen's cards need; `GET
+  /finance/transactions` lists/filters individual transactions;
+  `POST /finance/transactions/{id}/category` recategorizes one by hand;
+  `GET /finance/export.csv` re-exports what's stored (for the screen's
+  own "CSV export" button).
 
 ## Suggested next rounds, once this is in daily use
 
@@ -194,9 +208,12 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
 3. **KinectSuite** — bring its MCP server into the same agent config
    once you want voice/gesture control of any of this. Matches the **Lab**
    screen in the design.
-4. **sms_stat bridge** — a small service/MCP server that reads sms_stat's
-   parsed M-Pesa transactions (export or on-device sync) into `qwerty-ops`,
-   matching the **Finance** screen in the design. Not started.
+4. ~~**sms_stat bridge**~~ — built: CSV import, categorization, summary,
+   and export (see "Using qwerty-ops day to day"). It's manual (export
+   from the phone, then import) rather than an on-device sync — wiring
+   sms_stat to push its export automatically (e.g. on a schedule, via
+   Cloudflare Tunnel or a share-to intent) is a follow-up if the manual
+   step gets old.
 5. **Agent chat surface** — the design's **Agent** screen is a chat UI
    over everything above (projects, ideas, career, finance), with source
    citations back to the record it's answering from. Not started; the MCP
@@ -217,7 +234,7 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 14 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 21 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

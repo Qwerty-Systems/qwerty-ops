@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
+from . import finance
 from . import models
 from . import queue as job_queue
 
@@ -191,6 +192,61 @@ def api_lead_status(lead_id: str, body: StatusIn, itflow_client_id: str = ""):
     if not lead:
         raise HTTPException(404, "lead not found")
     return lead
+
+
+# --------------------------------------------------------------- finance ----
+
+@app.post("/finance/import")
+async def api_finance_import(request: Request):
+    """Import an sms_stat CSV export. Send the raw CSV as the request body
+    (Content-Type: text/csv or anything else — it's read as text, not
+    parsed as JSON). Safe to re-run with an overlapping export; rows are
+    deduplicated by M-Pesa transaction code."""
+    body = (await request.body()).decode("utf-8")
+    try:
+        return finance.import_csv(body)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/finance/transactions")
+def api_finance_transactions(
+    direction: Optional[str] = None, category: Optional[str] = None,
+    since: Optional[float] = None, until: Optional[float] = None, limit: int = 500,
+):
+    return finance.list_transactions(direction, category, since, until, limit)
+
+
+@app.get("/finance/transactions/{txn_id}")
+def api_finance_get_transaction(txn_id: str):
+    txn = finance.get_transaction(txn_id)
+    if not txn:
+        raise HTTPException(404, "transaction not found")
+    return txn
+
+
+@app.post("/finance/transactions/{txn_id}/category")
+def api_finance_set_category(txn_id: str, category: str):
+    txn = finance.set_transaction_category(txn_id, category)
+    if not txn:
+        raise HTTPException(404, "transaction not found")
+    return txn
+
+
+@app.get("/finance/summary")
+def api_finance_summary(months: int = 6):
+    """Monthly in/out/net/fees + an all-time category breakdown — what the
+    Finance screen's stat cards and bars need."""
+    return finance.summary(months)
+
+
+@app.get("/finance/export.csv")
+def api_finance_export(direction: Optional[str] = None, category: Optional[str] = None):
+    csv_text = finance.export_csv(direction, category)
+    return PlainTextResponse(
+        csv_text, media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=qwerty-ops-finance-export.csv"},
+    )
 
 
 # ----------------------------------------------------------- approvals ----

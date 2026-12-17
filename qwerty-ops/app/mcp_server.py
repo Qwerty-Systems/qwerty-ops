@@ -11,6 +11,7 @@ import sys
 
 from mcp.server.fastmcp import FastMCP
 
+from . import finance
 from . import models
 from . import queue as job_queue
 
@@ -145,6 +146,42 @@ def digest() -> dict:
     """One snapshot of what needs attention: ideas to review, top ideas
     to pursue, active/stale projects, open leads, pending approvals."""
     return models.digest()
+
+
+# -------------------------------------------------------------- finance ----
+
+@mcp.tool()
+def import_finance_csv(csv_text: str) -> dict:
+    """Import an sms_stat CSV export (the app's own M-Pesa SMS parse
+    export — Date,Time,Code,Type,Amount,Fee,BalanceAfter,Counterparty,
+    AccountOrPhone,SenderAddress,RawMessage). Safe to re-run with an
+    overlapping export; rows are deduplicated by M-Pesa transaction code.
+    Returns counts of imported/duplicate/invalid rows."""
+    return finance.import_csv(csv_text)
+
+
+@mcp.tool()
+def list_finance_transactions(
+    direction: str | None = None, category: str | None = None, limit: int = 500,
+) -> list[dict]:
+    """List imported M-Pesa transactions. direction: 'in', 'out', 'other',
+    or omit for all. category: a business category like 'Paybill',
+    'P2P In', 'Airtime', or omit for all."""
+    return finance.list_transactions(direction=direction, category=category, limit=limit)
+
+
+@mcp.tool()
+def set_finance_category(txn_id: str, category: str) -> dict | None:
+    """Recategorize one transaction (overrides the category it was
+    auto-assigned from its M-Pesa transaction type on import)."""
+    return finance.set_transaction_category(txn_id, category)
+
+
+@mcp.tool()
+def finance_summary(months: int = 6) -> dict:
+    """Monthly in/out/net/fees for the last `months` months, plus an
+    all-time category breakdown and totals — the Finance screen's numbers."""
+    return finance.summary(months)
 
 
 # ------------------------------------------------------------ approvals ----

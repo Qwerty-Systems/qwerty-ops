@@ -130,12 +130,17 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE TABLE IF NOT EXISTS finance_transactions (
     id TEXT PRIMARY KEY,
     occurred_at DOUBLE PRECISION,
+    mpesa_type TEXT,
     counterparty TEXT,
+    account_or_phone TEXT,
     mpesa_code TEXT,
     amount_kes DOUBLE PRECISION NOT NULL,
+    fee_kes DOUBLE PRECISION,
+    balance_after_kes DOUBLE PRECISION,
     direction TEXT NOT NULL,
     category TEXT NOT NULL DEFAULT 'Uncategorized',
     source TEXT NOT NULL DEFAULT 'sms_stat',
+    sender_address TEXT,
     raw_sms TEXT,
     created_at DOUBLE PRECISION
 );
