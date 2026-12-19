@@ -37,10 +37,19 @@ nav.rail{width:220px;min-width:220px;background:#0a192f;border-right:1px solid #
 .err{background:rgba(255,100,100,0.08);border:1px solid #5c2b2b;border-radius:10px;padding:12px 16px;font-size:13px;color:#ff9d9d;margin-bottom:16px}
 h1{font-size:24px;font-weight:700;margin:0}
 h2.section{margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
+.tabbar{display:none}
 @media (max-width: 860px){
   nav.rail{display:none}
-  .content{padding:16px}
+  .content{padding:16px 16px 92px}
   .topbar{padding:12px 16px}
+  .tabbar{
+    display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;
+    background:#0e1f3d;border-top:1px solid #233554;padding:8px 0 calc(10px + env(safe-area-inset-bottom));
+  }
+  .tabitem{flex:1;text-align:center;font-size:10px;color:#8892b0}
+  .tabitem.active{color:#64ffda}
+  .tabdot{width:26px;height:26px;border-radius:8px;background:#1a2a4a;display:flex;align-items:center;justify-content:center;margin:0 auto 3px;font-size:13px;line-height:1}
+  .tabitem.active .tabdot{background:rgba(100,255,218,0.15);color:#64ffda}
 }
 </style>
 {% block head %}{% endblock %}
@@ -79,6 +88,17 @@ h2.section{margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-tra
   </div>
 </div>
 </div>
+<!-- Phone-width bottom nav -- matches design/screens/MobileToday.dc.html's
+     five tabs. Everything above 860px hides this and shows the nav rail
+     instead (see the media query above); nothing below duplicates data,
+     it's the same pages, just reached a different way on a phone. -->
+<nav class="tabbar" aria-label="Primary (mobile)">
+  <a href="/" class="tabitem {{ 'active' if active == 'today' }}"><div class="tabdot">&bull;</div>Today</a>
+  <a href="/ui/approvals" class="tabitem {{ 'active' if active == 'approvals' }}"><div class="tabdot">&check;</div>Approve</a>
+  <a href="/ui/capture" class="tabitem {{ 'active' if active == 'capture' }}"><div class="tabdot">+</div>Capture</a>
+  <a href="/ui/finance" class="tabitem {{ 'active' if active == 'finance' }}"><div class="tabdot">$</div>Finance</a>
+  <a href="/ui/career" class="tabitem {{ 'active' if active == 'career' }}"><div class="tabdot">&#9733;</div>Career</a>
+</nav>
 <script>
 // Tiny fetch helper the page scripts below share: POST JSON to one of the
 // REST API routes already defined in app/api.py, same-origin (so the

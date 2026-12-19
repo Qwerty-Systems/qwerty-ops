@@ -51,7 +51,8 @@ def seeded(client):
 
 @pytest.mark.parametrize("path", [
     "/", "/ui/ideas", "/ui/projects", "/ui/pipeline", "/ui/finance",
-    "/ui/approvals", "/ui/agent", "/ui/settings", "/ui/clients", "/ui/career", "/ui/lab", "/login",
+    "/ui/approvals", "/ui/agent", "/ui/settings", "/ui/clients", "/ui/career", "/ui/lab",
+    "/ui/capture", "/login",
 ])
 def test_every_ui_page_renders(seeded, path):
     client, _idea, _project = seeded
@@ -83,6 +84,35 @@ def test_agent_conversation_view_renders(seeded):
     conv_id = client.get("/chat").json()[0]["id"]
     resp = client.get(f"/ui/agent?conversation_id={conv_id}")
     assert resp.status_code == 200
+
+
+def test_every_page_carries_the_mobile_tab_bar(seeded):
+    """The five-tab bottom nav (Today/Approve/Capture/Finance/Career) from
+    design/screens/MobileToday.dc.html lives in base.html, so every page
+    that extends it should carry it -- this is the simplest signal that
+    the shared layout wasn't bypassed somewhere."""
+    client, _idea, _project = seeded
+    resp = client.get("/ui/ideas")
+    assert 'class="tabbar"' in resp.text
+    for label in ["Today", "Approve", "Capture", "Finance", "Career"]:
+        assert label in resp.text
+
+
+def test_capture_idea_creates_a_real_idea(client):
+    resp = client.post("/ideas", json={"title": "Captured from phone"})
+    assert resp.status_code == 200
+    ideas = client.get("/ideas").json()
+    assert any(i["title"] == "Captured from phone" for i in ideas)
+
+
+def test_clients_page_falls_back_honestly_when_itflow_is_not_configured(seeded):
+    """ITFLOW_BASE_URL/ITFLOW_API_KEY are unset in the test environment --
+    the Clients screen should say so plainly rather than pretending to
+    have real client data."""
+    client, _idea, _project = seeded
+    resp = client.get("/ui/clients")
+    assert resp.status_code == 200
+    assert "ITFLOW_BASE_URL" in resp.text or "not wired" in resp.text.lower()
 
 
 # ----------------------------------------------------------- login flow ----

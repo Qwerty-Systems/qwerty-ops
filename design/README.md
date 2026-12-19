@@ -24,12 +24,13 @@ to actually view or edit them.
 | `Ideas.dc.html`, `IdeaDetail.dc.html` | Ideas list + viability detail | Real pages at `/ui/ideas`, `/ui/ideas/{id}` |
 | `Projects.dc.html` | Projects | Real pages at `/ui/projects`, `/ui/projects/{id}` |
 | `Pipeline.dc.html` | Lead pipeline (kanban) | Real page at `/ui/pipeline`, grouped by lead status |
-| `Clients.dc.html` | Clients (ITFlow mirror) | `/ui/clients` is an honest stub for now — real data lives behind `itflow-bridge`'s MCP tools, not a REST call this screen can make yet |
+| `Clients.dc.html` | Clients (ITFlow mirror) | Real page at `/ui/clients` (`app/itflow_client.py`, read-only `clients/read` call) when `ITFLOW_BASE_URL`/`ITFLOW_API_KEY` are set; an honest stub otherwise |
 | `Finance.dc.html`, `MobileFinance.dc.html` | M-Pesa / sms_stat analytics | Real page at `/ui/finance` |
 | `Career.dc.html`, `MobileCareer.dc.html` | Career / job applications | `/ui/career` is a stub — tracked in `job-pipeline-tool` (separate repo), not this one's database |
 | `Lab.dc.html` | IoT / KinectSuite | `/ui/lab` is a stub — KinectSuite runs standalone, not wired into the job queue yet |
 | `Approvals.dc.html`, `MobileApprovals.dc.html` | Pending agent writes | Real page at `/ui/approvals` |
 | `Agent.dc.html` | Chat interface | Real page at `/ui/agent` |
 | `Settings.dc.html` | Stack / integrations config | Real page at `/ui/settings` |
-| `MobileToday.dc.html`, `MobileCapture.dc.html` | Mobile companion | Not built — the desktop pages above do reflow to phone width, just not pixel-matched to these mockups |
+| `MobileToday.dc.html`, `MobileApprovals.dc.html`, `MobileFinance.dc.html`, `MobileCareer.dc.html` | Mobile tab bar | Built as a responsive breakpoint, not separate pages: under 860px, every `/ui/` page swaps its nav rail for this five-tab bottom bar (`app/templates/base.html`), not a pixel-matched rebuild of each mobile artboard |
+| `MobileCapture.dc.html` | Quick capture | Real page at `/ui/capture` — Idea and Lead kinds save to the real Ideas/Pipeline tables; Time and Note stay disabled (no time-log or freestanding-note model exists yet) |
 | `BrandKit.dc.html` | Colors, type, components | Reference only — its palette is what `app/templates/base.html` is built from |

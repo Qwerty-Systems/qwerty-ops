@@ -26,6 +26,7 @@ from pydantic import BaseModel
 
 from . import chat
 from . import finance
+from . import itflow_client
 from . import mcp_server as agent_tools
 from . import models
 from . import queue as job_queue
@@ -564,27 +565,50 @@ def ui_pipeline(request: Request):
 
 @app.get("/ui/clients", response_class=HTMLResponse)
 def ui_clients(request: Request):
-    # itflow-bridge mirrors ITFlow's own client records over MCP, not over
-    # a REST call this process can make directly -- so until that bridge
-    # is wired up here too, the closest real data this screen can show is
-    # "leads/this own pipeline has marked Won", which is in fact how a
-    # lead becomes a client in this app's own model (set_lead_status).
-    won = [l for l in models.list_leads("Won")]
+    won = models.list_leads("Won")
+    if itflow_client.is_configured():
+        try:
+            clients = itflow_client.list_clients()
+        except itflow_client.ITFlowUnavailable as exc:
+            return templates.TemplateResponse(
+                request, "external_stub.html",
+                _ctx(
+                    request, "clients", page_title="Clients",
+                    blurb=f"ITFLOW_BASE_URL/ITFLOW_API_KEY are set, but the request to ITFlow failed: {exc}. "
+                          "Shown below instead: leads this pipeline has marked Won.",
+                    items=[{"name": l["name"], "detail": l.get("itflow_client_id") or "no ITFlow client id yet"} for l in won],
+                    link="/ui/pipeline", link_label="Open pipeline",
+                ),
+            )
+        won_by_itflow_id = {l["itflow_client_id"]: l for l in won if l.get("itflow_client_id")}
+        return templates.TemplateResponse(
+            request, "clients.html",
+            _ctx(request, "clients", clients=clients, won_by_itflow_id=won_by_itflow_id),
+        )
+    # Not configured -- a normal, expected state until ITFLOW_BASE_URL and
+    # ITFLOW_API_KEY are set in .env. The closest real data this screen
+    # can show without them is leads this pipeline has already marked
+    # Won, which is this app's own stand-in for "became a client."
     return templates.TemplateResponse(
         request, "external_stub.html",
         _ctx(
             request, "clients",
             page_title="Clients",
             blurb=(
-                "Full client records live in ITFlow and are mirrored by itflow-bridge's "
-                "MCP tools, not by a REST call this screen can make yet. Shown below: "
-                "leads this pipeline has already marked Won, which is this app's own "
-                "stand-in for \"became a client.\""
+                "ITFLOW_BASE_URL / ITFLOW_API_KEY aren't set, so this screen can't read "
+                "real client records from ITFlow yet -- set both in .env and redeploy to "
+                "turn this on. Shown below meanwhile: leads this pipeline has already "
+                "marked Won, which is this app's own stand-in for \"became a client.\""
             ),
             items=[{"name": l["name"], "detail": l.get("itflow_client_id") or "no ITFlow client id yet"} for l in won],
             link="/ui/pipeline", link_label="Open pipeline",
         ),
     )
+
+
+@app.get("/ui/capture", response_class=HTMLResponse)
+def ui_capture(request: Request):
+    return templates.TemplateResponse(request, "capture.html", _ctx(request, "capture"))
 
 
 @app.get("/ui/career", response_class=HTMLResponse)

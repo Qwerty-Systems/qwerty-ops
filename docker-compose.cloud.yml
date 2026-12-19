@@ -55,6 +55,12 @@ services:
       DATABASE_URL: postgresql+psycopg2://qwerty_ops:${QWERTYOPS_DB_PASSWORD}@qwerty-ops-db:5432/qwerty_ops
       REDIS_URL: redis://qwerty-ops-redis:6379/0
       QWERTYOPS_API_KEY: ${QWERTYOPS_API_KEY:-}   # strongly recommended here -- see app/auth.py
+      # Read-only: lets the Clients screen (app/itflow_client.py) list real
+      # ITFlow clients instead of its fallback stub. Same two values
+      # itflow-bridge uses below -- leave both blank to skip this and keep
+      # the stub; it degrades gracefully either way.
+      ITFLOW_BASE_URL: ${ITFLOW_BASE_URL:-}
+      ITFLOW_API_KEY: ${ITFLOW_API_KEY:-}
     ports:
       - "127.0.0.1:8900:8900"   # put behind your existing reverse proxy; don't expose directly
 

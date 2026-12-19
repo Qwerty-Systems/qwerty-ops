@@ -64,6 +64,11 @@ services:
       # this blank (the default) is fine for local dev; set it if you
       # want auth parity with the cloud box too.
       QWERTYOPS_API_KEY: ${QWERTYOPS_API_KEY:-}
+      # Read-only ITFlow lookup for the Clients screen -- same two values
+      # the itflow-bridge service below uses. Leave blank to see its
+      # fallback stub instead.
+      ITFLOW_BASE_URL: ${ITFLOW_BASE_URL:-}
+      ITFLOW_API_KEY: ${ITFLOW_API_KEY:-}
     ports:
       - "127.0.0.1:8900:8900"
 

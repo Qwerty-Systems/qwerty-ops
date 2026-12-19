@@ -288,12 +288,10 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    page under `/ui/` (`app/templates/*.html`, matching the canvas's dark
    navy / teal look) — Ideas + idea detail, Projects + project detail,
    Pipeline (kanban by lead status), Finance, Approvals, Agent (chat),
-   and Settings; `/` itself is the Today dashboard. Clients, Career and
-   Lab get an honest "not wired in yet" page instead of invented data,
-   since those depend on ITFlow, jobpipe and KinectSuite respectively
-   (see items 1–3). Page actions (approve/reject, change a status,
-   promote an idea, add a task, send a chat message) are small `fetch()`
-   calls straight at the REST routes above — one source of truth for the
+   Capture (quick-add idea/lead), and Settings; `/` itself is the Today
+   dashboard. Page actions (approve/reject, change a status, promote an
+   idea, add a task, send a chat message) are small `fetch()` calls
+   straight at the REST routes above — one source of truth for the
    logic, two ways to drive it (the agent, or you in a browser).
    Turning on `QWERTYOPS_API_KEY` locks these pages too (browsers can't
    attach a custom header to a page load), so visiting any page without
@@ -302,15 +300,33 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    days) that your own browser — and the UI's own same-origin `fetch()`
    calls — sends automatically from then on. The REST/MCP side is
    unaffected: the agent keeps sending `X-API-Key` as a header, same as
-   before. `BrandKit` and the mobile artboards stay design references
-   only; this build targets desktop-width browsers first (the CSS does
-   reflow down to phone width, just not pixel-matched to the mobile
-   mockups yet).
+   before. A phone-width visit (`<=860px`) swaps the left nav rail for
+   the five-tab bottom bar from `MobileToday.dc.html` (Today / Approve /
+   Capture / Finance / Career) — same pages, a different way to reach
+   them, not a separate pixel-matched mobile build.
+10. ~~**Clients, for real**~~ — built, read-only: `app/itflow_client.py`
+    calls ITFlow's own `clients/read` REST endpoint directly (the same
+    two env vars itflow-bridge already uses, `ITFLOW_BASE_URL` /
+    `ITFLOW_API_KEY` — now also passed to the `qwerty-ops` service in
+    both compose files) and the **Clients** screen (`/ui/clients`) lists
+    what comes back, cross-referencing this app's own leads by
+    `itflow_client_id`. Leave those two blank, or have the request fail,
+    and the screen falls back to an honest message plus "leads this
+    pipeline has marked Won" instead of inventing data or crashing.
+    **Career** and **Lab** are still the honest stub from the round
+    above: their real data lives in `job-pipeline-tool` and KinectSuite,
+    two repos this one has no access to and no API contract with. Wiring
+    those for real needs one of: those repos brought into this agent's
+    reach so a matching client module can be written the same way
+    `itflow_client.py` was, or a small status-push endpoint defined on
+    *their* side that this app's `/ui/career` and `/ui/lab` routes could
+    simply poll — either is a reasonable next step, but guessing at
+    their shape without seeing their code isn't.
 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 55 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 59 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

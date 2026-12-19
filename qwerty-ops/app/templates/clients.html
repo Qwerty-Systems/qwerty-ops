@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Clients{% endblock %}
+{% block pagetitle %}Clients{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 20px;font-size:13px">Live from ITFlow (<code>clients/read</code>) — this is a read-only mirror; edit client records in ITFlow itself.</p>
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="display:grid;grid-template-columns:1fr 160px 160px;gap:12px;padding:14px 16px;border-bottom:1px solid #1a2a4a;color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">
+    <span>Client</span><span>Type</span><span>Linked lead</span>
+  </div>
+  {% for c in clients %}
+  {% set cid = c.client_id or c.id %}
+  {% set lead = won_by_itflow_id.get(cid|string) or won_by_itflow_id.get(cid) %}
+  <div style="display:grid;grid-template-columns:1fr 160px 160px;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #1a2a4a;font-size:13px">
+    <span style="font-weight:600">{{ c.client_name or c.name }}</span>
+    <span class="chip" style="background:#233554;color:#8892b0">{{ c.client_type or "—" }}</span>
+    <span class="muted">{{ lead.name if lead else "—" }}</span>
+  </div>
+  {% else %}
+  <div style="padding:20px;color:#8892b0;font-size:13px">ITFlow returned no clients.</div>
+  {% endfor %}
+</div>
+{% endblock %}

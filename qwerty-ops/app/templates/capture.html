@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Capture{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 16px">Capture</h1>
+
+<div role="tablist" aria-label="What are you capturing" style="display:flex;gap:8px;margin-bottom:18px">
+  <button type="button" class="kind active" data-kind="idea" onclick="qoSwitchKind('idea')">💡<br>Idea</button>
+  <button type="button" class="kind" data-kind="lead" onclick="qoSwitchKind('lead')">🎯<br>Lead</button>
+  <button type="button" class="kind" data-kind="time" disabled title="No time-tracking model yet">⏱️<br>Time</button>
+  <button type="button" class="kind" data-kind="note" disabled title="No freestanding-note model yet">📝<br>Note</button>
+</div>
+
+<form id="capture-idea" onsubmit="return qoCaptureIdea(event)" style="max-width:420px">
+  <label class="field">Title</label>
+  <input name="title" type="text" placeholder="e.g. Solar-powered POS kiosk" required>
+  <label class="field">Details</label>
+  <textarea name="description" placeholder="What's the idea? Who's it for? Any cost/revenue guess?"></textarea>
+  <button type="submit" class="btn" style="width:100%;margin-top:18px;padding:13px">Save to Ideas · agent will score it</button>
+</form>
+
+<form id="capture-lead" onsubmit="return qoCaptureLead(event)" style="max-width:420px;display:none">
+  <label class="field">Name / company</label>
+  <input name="name" type="text" placeholder="e.g. Kamau Hardware Ltd" required>
+  <label class="field">Interest</label>
+  <input name="interest" type="text" placeholder="What are they interested in?">
+  <label class="field">Source</label>
+  <input name="source" type="text" placeholder="Referral, cold outreach, event…">
+  <button type="submit" class="btn" style="width:100%;margin-top:18px;padding:13px">Save to Pipeline</button>
+</form>
+
+<p class="muted" style="margin-top:18px;font-size:12px;max-width:420px">Time and Note capture aren't backed by a real model yet — qwerty-ops doesn't have a time-log or freestanding-note table. The nearest honest equivalents today: log time against a project's tasks (open a project), or fold a note into an idea's or project's own notes field.</p>
+{% endblock %}
+{% block scripts %}
+<style>
+.kind{flex:1;background:#112240;border:1px solid #233554;border-radius:10px;padding:14px 8px;text-align:center;font-size:12px;color:#8892b0;cursor:pointer}
+.kind.active{border-color:#64ffda;color:#64ffda;background:rgba(100,255,218,0.08)}
+.kind:disabled{opacity:0.4;cursor:not-allowed}
+.field{display:block;font-size:12px;color:#8892b0;margin:14px 0 6px}
+#capture-idea input, #capture-idea textarea, #capture-lead input{width:100%;background:#0e1f3d;border:1px solid #233554;border-radius:8px;color:#e6f1ff;padding:11px;font-size:14px;font-family:inherit}
+#capture-idea textarea{min-height:90px;resize:vertical}
+</style>
+<script>
+function qoSwitchKind(kind) {
+  document.querySelectorAll(".kind").forEach(b => b.classList.toggle("active", b.dataset.kind === kind));
+  document.getElementById("capture-idea").style.display = kind === "idea" ? "block" : "none";
+  document.getElementById("capture-lead").style.display = kind === "lead" ? "block" : "none";
+}
+async function qoCaptureIdea(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  await qoApi("/ideas", {title: f.title.value, description: f.description.value});
+  window.location.href = "/ui/ideas?ok=Idea+captured+%E2%80%94+the+agent+will+score+it";
+  return false;
+}
+async function qoCaptureLead(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  await qoApi("/leads", {name: f.name.value, interest: f.interest.value, source: f.source.value});
+  window.location.href = "/ui/pipeline?ok=Lead+captured";
+  return false;
+}
+</script>
+{% endblock %}
