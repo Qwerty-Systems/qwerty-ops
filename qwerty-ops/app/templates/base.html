@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Qwerty Ops{% endblock %}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+a{color:#64ffda;text-decoration:none}
+a:hover{color:#9effe8}
+input,button,textarea,select{font-family:inherit}
+.layout{width:100%;min-height:100vh;display:flex;flex-wrap:wrap}
+.navlink{display:block;padding:9px 14px;border-radius:8px;color:#8892b0;font-size:14px;font-weight:500}
+.navlink:hover{background:#112240;color:#e6f1ff}
+.navlink.active{background:rgba(100,255,218,0.12);color:#64ffda}
+.navgroup{padding:10px 14px 4px;font-size:11px;font-weight:700;color:#4d5a79;letter-spacing:0.08em;text-transform:uppercase}
+nav.rail{width:220px;min-width:220px;background:#0a192f;border-right:1px solid #233554;padding:20px 12px;display:flex;flex-direction:column;gap:6px}
+.main{flex:999 1 760px;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:16px;padding:14px 28px;border-bottom:1px solid #233554;flex-wrap:wrap}
+.content{padding:28px}
+.card{background:#112240;border:1px solid #233554;border-radius:12px;padding:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.btn{background:#64ffda;color:#0a192f;border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer}
+.btn:disabled{opacity:0.5;cursor:default}
+.btn-ghost{background:transparent;border:1px solid #233554;color:#e6f1ff;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer}
+.btn-small{border-radius:7px;padding:7px 14px;font-size:12px;cursor:pointer}
+.muted{color:#8892b0}
+.bar-track{width:100%;height:8px;background:#1a2a4a;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:#64ffda;border-radius:4px}
+.statrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1a2a4a;font-size:13px}
+.statrow:last-child{border-bottom:none}
+.flash{background:rgba(100,255,218,0.08);border:1px dashed #64ffda55;border-radius:10px;padding:12px 16px;font-size:13px;color:#cfe3ff;margin-bottom:16px}
+.err{background:rgba(255,100,100,0.08);border:1px solid #5c2b2b;border-radius:10px;padding:12px 16px;font-size:13px;color:#ff9d9d;margin-bottom:16px}
+h1{font-size:24px;font-weight:700;margin:0}
+h2.section{margin:0 0 14px;font-size:14px;color:#8892b0;font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
+@media (max-width: 860px){
+  nav.rail{display:none}
+  .content{padding:16px}
+  .topbar{padding:12px 16px}
+}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+<nav class="rail" aria-label="Primary">
+  <div style="display:flex;align-items:center;gap:8px;padding:0 10px 14px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#64ffda"/><path d="M7 16l5-9 5 9" stroke="#0a192f" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span style="font-weight:700;font-size:15px;letter-spacing:0.2px">Qwerty Ops</span>
+  </div>
+  <a href="/" class="navlink {{ 'active' if active == 'today' }}">Today</a>
+  <div class="navgroup">Business</div>
+  <a href="/ui/ideas" class="navlink {{ 'active' if active == 'ideas' }}">Ideas</a>
+  <a href="/ui/projects" class="navlink {{ 'active' if active == 'projects' }}">Projects</a>
+  <a href="/ui/pipeline" class="navlink {{ 'active' if active == 'pipeline' }}">Pipeline</a>
+  <a href="/ui/clients" class="navlink {{ 'active' if active == 'clients' }}">Clients</a>
+  <a href="/ui/finance" class="navlink {{ 'active' if active == 'finance' }}">Finance</a>
+  <a href="/ui/career" class="navlink {{ 'active' if active == 'career' }}" style="margin-top:8px">Career</a>
+  <a href="/ui/lab" class="navlink {{ 'active' if active == 'lab' }}">Lab</a>
+  <a href="/ui/approvals" class="navlink {{ 'active' if active == 'approvals' }}" style="margin-top:8px">Approvals{% if pending_approvals %} · {{ pending_approvals }}{% endif %}</a>
+  <a href="/ui/agent" class="navlink {{ 'active' if active == 'agent' }}" style="margin-top:8px">Agent</a>
+  <a href="/ui/settings" class="navlink {{ 'active' if active == 'settings' }}">Settings</a>
+</nav>
+<div class="main">
+  {% block header %}
+  <header class="topbar">
+    <h1 style="font-size:18px;flex:1">{% block pagetitle %}{% endblock %}</h1>
+    <a href="/ui/approvals" class="pill" style="background:#233554;color:#e6f1ff">Approvals · {{ pending_approvals or 0 }}</a>
+  </header>
+  {% endblock %}
+  <div class="content">
+    {% if request.query_params.get('error') %}<div class="err">{{ request.query_params.get('error') }}</div>{% endif %}
+    {% if request.query_params.get('ok') %}<div class="flash">{{ request.query_params.get('ok') }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+</div>
+<script>
+// Tiny fetch helper the page scripts below share: POST JSON to one of the
+// REST API routes already defined in app/api.py, same-origin (so the
+// qwerty_ops_key cookie from /login rides along automatically -- no need
+// to know or embed the API key in page source). On success, reloads the
+// current page (server-rendered, so it just shows the new state); on
+// failure, appends ?error=... so base.html's banner shows it.
+async function qoApi(url, body, method) {
+  method = method || "POST";
+  try {
+    const resp = await fetch(url, {
+      method: method,
+      headers: {"Content-Type": "application/json"},
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!resp.ok) {
+      let detail = resp.statusText;
+      try { detail = (await resp.json()).detail || detail; } catch (e) {}
+      throw new Error(detail);
+    }
+    return await resp.json().catch(() => ({}));
+  } catch (err) {
+    const u = new URL(window.location.href);
+    u.searchParams.set("error", err.message || String(err));
+    window.location.href = u.toString();
+    throw err;
+  }
+}
+async function qoApiAndReload(url, body, method) {
+  await qoApi(url, body, method);
+  window.location.reload();
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

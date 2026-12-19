@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · {{ page_title }}{% endblock %}
+{% block pagetitle %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="section">Not wired into this screen yet</h2>
+  <p style="margin:0 0 10px;font-size:13px;color:#c3cbdc;line-height:1.6">{{ blurb }}</p>
+  {% if items %}
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+    {% for it in items %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1a2a4a;font-size:13px">
+      <span>{{ it.name }}</span><span class="muted">{{ it.detail }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if link %}<a href="{{ link }}" style="display:inline-block;margin-top:14px;font-size:13px;font-weight:600">{{ link_label or "Open" }} →</a>{% endif %}
+</div>
+{% endblock %}

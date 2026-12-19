@@ -20,16 +20,16 @@ to actually view or edit them.
 
 | File | Screen | Status vs. this repo |
 |---|---|---|
-| `Main.dc.html` | Today — dashboard | No real frontend yet; `qwerty-ops`'s own `/` route has a simpler placeholder dashboard |
-| `Ideas.dc.html`, `IdeaDetail.dc.html` | Ideas list + viability detail | Backed by `qwerty-ops` (`/ideas`, scoring) |
-| `Projects.dc.html` | Projects | Backed by `qwerty-ops` (`/projects`) |
-| `Pipeline.dc.html` | Lead pipeline (kanban) | Backed by `qwerty-ops` (`/leads`) |
-| `Clients.dc.html` | Clients (ITFlow mirror) | Backed by `itflow-bridge` |
-| `Finance.dc.html`, `MobileFinance.dc.html` | M-Pesa / sms_stat analytics | Not built — see main README's "Suggested next rounds" |
-| `Career.dc.html`, `MobileCareer.dc.html` | Career / job applications | Backed by `job-pipeline-tool` (separate repo) |
-| `Lab.dc.html` | IoT / KinectSuite | Not wired in — KinectSuite runs standalone |
-| `Approvals.dc.html`, `MobileApprovals.dc.html` | Pending agent writes | Not built — MCP tools currently write directly |
-| `Agent.dc.html` | Chat interface | Not built |
-| `Settings.dc.html` | Stack / integrations config | Not built |
-| `MobileToday.dc.html`, `MobileCapture.dc.html` | Mobile companion | Not built |
-| `BrandKit.dc.html` | Colors, type, components | Reference only |
+| `Main.dc.html` | Today — dashboard | Real page at `/` (`app/templates/dashboard.html`) |
+| `Ideas.dc.html`, `IdeaDetail.dc.html` | Ideas list + viability detail | Real pages at `/ui/ideas`, `/ui/ideas/{id}` |
+| `Projects.dc.html` | Projects | Real pages at `/ui/projects`, `/ui/projects/{id}` |
+| `Pipeline.dc.html` | Lead pipeline (kanban) | Real page at `/ui/pipeline`, grouped by lead status |
+| `Clients.dc.html` | Clients (ITFlow mirror) | `/ui/clients` is an honest stub for now — real data lives behind `itflow-bridge`'s MCP tools, not a REST call this screen can make yet |
+| `Finance.dc.html`, `MobileFinance.dc.html` | M-Pesa / sms_stat analytics | Real page at `/ui/finance` |
+| `Career.dc.html`, `MobileCareer.dc.html` | Career / job applications | `/ui/career` is a stub — tracked in `job-pipeline-tool` (separate repo), not this one's database |
+| `Lab.dc.html` | IoT / KinectSuite | `/ui/lab` is a stub — KinectSuite runs standalone, not wired into the job queue yet |
+| `Approvals.dc.html`, `MobileApprovals.dc.html` | Pending agent writes | Real page at `/ui/approvals` |
+| `Agent.dc.html` | Chat interface | Real page at `/ui/agent` |
+| `Settings.dc.html` | Stack / integrations config | Real page at `/ui/settings` |
+| `MobileToday.dc.html`, `MobileCapture.dc.html` | Mobile companion | Not built — the desktop pages above do reflow to phone width, just not pixel-matched to these mockups |
+| `BrandKit.dc.html` | Colors, type, components | Reference only — its palette is what `app/templates/base.html` is built from |

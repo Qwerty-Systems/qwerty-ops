@@ -1,44 +1,102 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>qwerty-ops</title>
-<style>
-  :root{color-scheme:dark light}
-  body{font-family:system-ui,sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem;background:#0f1115;color:#e7e9ee}
-  h1{font-size:1.3rem} h2{font-size:1.05rem;margin-top:2rem;border-bottom:1px solid #2a2d35;padding-bottom:.3rem}
-  .card{background:#171a21;border:1px solid #2a2d35;border-radius:8px;padding:.8rem 1rem;margin:.5rem 0}
-  .score{float:right;font-weight:700}
-  .pursue{color:#4ade80} .explore{color:#facc15} .park{color:#9ca3af}
-  .muted{color:#9ca3af;font-size:.9rem}
-  a{color:#7dd3fc}
-</style>
-</head>
-<body>
-<h1>Qwerty Systems · Ops</h1>
-<p class="muted">Ideas, viability, projects and leads for the business. {{ d.counts.ideas }} ideas · {{ d.counts.projects }} projects · {{ d.counts.leads }} leads.</p>
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Today{% endblock %}
+{% block header %}
+<header class="topbar">
+  <label style="flex:1;position:relative;min-width:200px">
+    <span style="position:absolute;left:-9999px">Search ideas, projects, leads</span>
+    <input type="text" id="qo-search" placeholder="Search ideas, projects, leads…" style="width:100%;background:#112240;border:1px solid #233554;border-radius:9px;color:#e6f1ff;padding:10px 14px;font-size:14px">
+  </label>
+  <span class="pill" style="background:rgba(100,255,218,0.12);color:#64ffda">● API: online</span>
+  <a href="/ui/approvals" class="pill" style="background:#233554;color:#e6f1ff">Approvals · {{ d.counts.pending_approvals }}</a>
+</header>
+{% endblock %}
+{% block content %}
+<h1 style="margin-bottom:20px">Welcome back, {{ owner_name }}</h1>
+<div style="display:grid;grid-template-columns:repeat(12, minmax(0,1fr));gap:20px">
 
-<h2>Needs a decision ({{ d.ideas_to_review|length }})</h2>
-{% for i in d.ideas_to_review %}
-<div class="card"><span class="score {{ 'pursue' if i.viability_verdict=='Pursue' else ('explore' if i.viability_verdict=='Explore further' else 'park') }}">{{ i.viability_score }} · {{ i.viability_verdict }}</span>
-<b>{{ i.title }}</b><br><span class="muted">{{ i.description }}</span></div>
-{% else %}<p class="muted">Nothing new to score.</p>{% endfor %}
+  <section class="card" style="grid-column:span 7">
+    <h2 class="section">Needs your decision · {{ d.pending_approvals|length + d.ideas_to_review|length }}</h2>
+    {% if d.pending_approvals or d.ideas_to_review %}
+    <div style="display:flex;flex-direction:column;gap:10px">
+      {% for a in d.pending_approvals[:4] %}
+      <a href="/ui/approvals" style="display:block;padding:12px;border-radius:9px;background:#0f1f3d;color:#e6f1ff">
+        <strong>{{ a.summary }}</strong>
+        <div class="muted" style="font-size:12px;margin-top:2px">{{ a.kind }} · expires {{ a.expires_at|qo_date }}</div>
+      </a>
+      {% endfor %}
+      {% for i in d.ideas_to_review[:4] %}
+      <a href="/ui/ideas/{{ i.id }}" style="display:block;padding:12px;border-radius:9px;background:#0f1f3d;color:#e6f1ff">
+        Idea "{{ i.title }}" scored {{ i.viability_score|round|int }} — {{ i.viability_verdict }}?
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Nothing waiting on you right now.</p>
+    {% endif %}
+  </section>
 
-<h2>Top ideas to pursue</h2>
-{% for i in d.top_ideas %}
-<div class="card"><span class="score pursue">{{ i.viability_score }}</span><b>{{ i.title }}</b><br><span class="muted">{{ i.target_client_type }}</span></div>
-{% else %}<p class="muted">None scored "Pursue" yet.</p>{% endfor %}
+  <section class="card" style="grid-column:span 5">
+    <h2 class="section">This week</h2>
+    <p class="muted" style="font-size:13px">No calendar connected yet — this panel will fill in once one is wired up.</p>
+    <a href="/ui/career" style="font-size:12px;font-weight:600">Open career board →</a>
+  </section>
 
-<h2>Active projects ({{ d.active_projects|length }})</h2>
-{% for p in d.active_projects %}
-<div class="card"><b>{{ p.name }}</b> — {{ p.client_name or "internal" }}<br><span class="muted">target: {{ p.target_date or "-" }}</span></div>
-{% else %}<p class="muted">Nothing active.</p>{% endfor %}
+  <section class="card" style="grid-column:span 7">
+    <h2 class="section">Active projects · {{ d.active_projects|length }}</h2>
+    {% if d.active_projects %}
+    <div style="display:flex;flex-direction:column;gap:14px">
+      {% for p in d.active_projects[:4] %}
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+          <a href="/ui/projects/{{ p.id }}">{{ p.name }}</a>
+          <span class="muted">{{ p.client_name or "internal" }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Nothing active — promote an idea from the Ideas board to start one.</p>
+    {% endif %}
+  </section>
 
-<h2>Open leads ({{ d.open_leads|length }})</h2>
-{% for l in d.open_leads %}
-<div class="card"><b>{{ l.name }}</b> — {{ l.status }}<br><span class="muted">{{ l.source }} · {{ l.interest }}</span></div>
-{% else %}<p class="muted">No open leads.</p>{% endfor %}
+  <section class="card" style="grid-column:span 5">
+    <h2 class="section">Money, month to date</h2>
+    {% set this_month = finance_summary.monthly[-1] if finance_summary and finance_summary.monthly else None %}
+    {% if this_month %}
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+      <div style="display:flex;justify-content:space-between"><span class="muted">In, {{ this_month.month }}</span><strong>KES {{ "{:,.0f}".format(this_month["in"]) }}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span class="muted">Out, {{ this_month.month }}</span><strong>KES {{ "{:,.0f}".format(this_month.out) }}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span class="muted">Net</span><strong>KES {{ "{:,.0f}".format(this_month.net) }}</strong></div>
+    </div>
+    {% else %}
+    <p class="muted">No M-Pesa data imported yet.</p>
+    {% endif %}
+    <a href="/ui/finance" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:600">Open Finance (M-Pesa) →</a>
+  </section>
 
-<p class="muted" style="margin-top:3rem">API docs at <a href="/docs">/docs</a>.</p>
-</body>
-</html>
+  <section class="card" style="grid-column:span 6">
+    <h2 class="section">Open leads · {{ d.open_leads|length }}</h2>
+    {% if d.open_leads %}
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+      {% for l in d.open_leads[:5] %}
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #233554">
+        <span>{{ l.name }}</span><span class="muted">{{ l.status }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">No open leads.</p>
+    {% endif %}
+    <a href="/ui/pipeline" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:600">Open pipeline →</a>
+  </section>
+
+  <section class="card" style="grid-column:span 6">
+    <h2 class="section">Counts</h2>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;font-size:13px">
+      <div><span class="muted">Ideas</span><br><strong>{{ d.counts.ideas }}</strong></div>
+      <div><span class="muted">Projects</span><br><strong>{{ d.counts.projects }}</strong></div>
+      <div><span class="muted">Leads</span><br><strong>{{ d.counts.leads }}</strong></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

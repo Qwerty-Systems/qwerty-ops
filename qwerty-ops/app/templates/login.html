@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Qwerty Ops</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Inter',system-ui,sans-serif;background:#0a192f;color:#e6f1ff}
+.card{width:340px;max-width:92vw;background:#112240;border:1px solid #233554;border-radius:12px;padding:28px}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+h1{font-size:17px;margin:0}
+p{color:#8892b0;font-size:13px;margin:0 0 18px}
+input{width:100%;background:#0a192f;border:1px solid #233554;border-radius:8px;color:#e6f1ff;padding:11px 13px;font-size:14px;font-family:inherit}
+button{margin-top:14px;width:100%;background:#64ffda;color:#0a192f;border:none;border-radius:8px;padding:11px;font-weight:700;font-size:13px;cursor:pointer}
+.err{background:rgba(255,100,100,0.08);border:1px solid #5c2b2b;border-radius:8px;padding:10px 12px;font-size:13px;color:#ff9d9d;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#64ffda"/><path d="M7 16l5-9 5 9" stroke="#0a192f" stroke-width="2" stroke-linejoin="round"/></svg>
+    <h1>Qwerty Ops</h1>
+  </div>
+  <p>Enter the API key configured as QWERTYOPS_API_KEY on this deployment.</p>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next or '/' }}">
+    <label>
+      <span style="position:absolute;left:-9999px">API key</span>
+      <input type="password" name="key" placeholder="API key" autofocus required>
+    </label>
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+</body>
+</html>

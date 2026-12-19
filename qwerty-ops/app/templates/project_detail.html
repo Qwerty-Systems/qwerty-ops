@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · {{ project.name }}{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<a href="/ui/projects" style="font-size:13px;color:#8892b0;display:inline-block;margin-bottom:12px">&larr; Projects</a>
+<div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:22px;flex-wrap:wrap">
+  <div style="flex:1;min-width:260px">
+    <h1 style="margin:0 0 6px">{{ project.name }}</h1>
+    <p class="muted" style="margin:0;font-size:13px">{{ project.client_name or "internal" }}{% if project.target_date %} · Due {{ project.target_date }}{% endif %}</p>
+  </div>
+  <select onchange="qoApiAndReload('/projects/{{ project.id }}/status', {status: this.value})" class="btn-ghost">
+    {% for s in ["Planning", "Active", "Done", "Cancelled"] %}
+    <option value="{{ s }}" {{ "selected" if project.status == s }}>{{ s }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="card">
+  <h2 class="section">Tasks</h2>
+  <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:14px">
+    {% for t in project.tasks %}
+    <label style="display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:#c3cbdc">
+      <input type="checkbox" {{ "checked" if t.status == "Done" }} onchange="qoApiAndReload('/tasks/{{ t.id }}/status', {status: this.checked ? 'Done' : 'Todo'})">
+      <span style="{{ 'text-decoration:line-through;color:#4d5a79' if t.status == 'Done' }}">{{ t.title }}</span>
+      {% if t.due_date %}<span class="muted" style="margin-left:auto;font-size:11px">{{ t.due_date }}</span>{% endif %}
+    </label>
+    {% else %}
+    <p class="muted">No tasks yet.</p>
+    {% endfor %}
+  </div>
+  <form onsubmit="return qoSubmitTask(event)" style="display:flex;gap:8px">
+    <input name="title" placeholder="New task" required style="flex:1;background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+    <input name="due_date" type="date" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+    <button type="submit" class="btn-ghost">Add</button>
+  </form>
+</div>
+
+{% if project.notes %}
+<div class="card" style="margin-top:20px">
+  <h2 class="section">Notes</h2>
+  <p style="margin:0;font-size:13px;color:#c3cbdc;line-height:1.6">{{ project.notes }}</p>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoSubmitTask(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  await qoApiAndReload("/projects/{{ project.id }}/tasks", {title: f.title.value, due_date: f.due_date.value});
+  return false;
+}
+</script>
+{% endblock %}

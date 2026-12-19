@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Settings{% endblock %}
+{% block pagetitle %}Settings{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+  <div class="card">
+    <h2 class="section">Hosting</h2>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a2a4a;font-size:13px"><span>Web UI + API</span><span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">this process, port 8900</span></div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a2a4a;font-size:13px"><span>Database</span><span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">{{ "Postgres" if db_is_postgres else "SQLite (dev)" }}</span></div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a2a4a;font-size:13px"><span>Heavy compute</span><span class="chip" style="background:#3b3115;color:#f3cf6b">Home PC (Ollama, scripts/home_worker.py)</span></div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:13px"><span>Agent / MCP</span><span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">mounted at /mcp, same process</span></div>
+  </div>
+
+  <div class="card">
+    <h2 class="section">Integrations</h2>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a2a4a;font-size:13px"><span>API key auth</span><span class="chip" style="background:{{ 'rgba(100,255,218,0.15);color:#64ffda' if api_key_set else '#3b3115;color:#f3cf6b' }}">{{ "Enabled" if api_key_set else "Disabled — set QWERTYOPS_API_KEY" }}</span></div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a2a4a;font-size:13px"><span>itflow-bridge (Clients)</span><a href="/ui/clients">See Clients →</a></div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a2a4a;font-size:13px"><span>sms_stat (Finance)</span><a href="/ui/finance">See Finance →</a></div>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:13px"><span>Redis queue (home jobs)</span><span class="chip" style="background:{{ 'rgba(100,255,218,0.15);color:#64ffda' if queue_ok else '#3b1f23;color:#ff9d9d' }}">{{ "Reachable" if queue_ok else "Unreachable" }}</span></div>
+  </div>
+
+  <div class="card">
+    <h2 class="section">Agent &amp; approvals</h2>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Every write the agent's MCP tools can make (idea status, project status, lead status, promoting an idea) goes through an approval record first — see <a href="/ui/approvals">Approvals</a>. There's no bypass toggle: this is enforced in <code>app/models.py</code>'s <code>APPLY_REGISTRY</code>, not a setting.</p>
+    <div class="statrow"><span>Approval expiry (default)</span><span style="font-weight:600">7 days</span></div>
+    <div class="statrow"><span>Pending right now</span><span style="font-weight:600">{{ pending_approvals }}</span></div>
+  </div>
+
+  <div class="card">
+    <h2 class="section">Account</h2>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13px">
+      <div><span class="muted">Owner</span><br><strong>{{ owner_name }}</strong></div>
+      <div><span class="muted">Company</span><br><strong>Qwerty Systems</strong></div>
+      <div><span class="muted">Repo</span><br><strong><a href="https://github.com/Qwerty-Systems/qwerty-ops">Qwerty-Systems/qwerty-ops</a></strong></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

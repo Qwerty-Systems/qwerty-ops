@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Pipeline{% endblock %}
+{% block pagetitle %}Pipeline{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap">
+  <div style="flex:1"></div>
+  <details>
+    <summary class="btn" style="display:inline-block;list-style:none">+ New lead</summary>
+    <form style="position:absolute;right:28px;margin-top:10px;background:#112240;border:1px solid #233554;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;width:320px;max-width:80vw;z-index:1" onsubmit="return qoSubmitLead(event)">
+      <input name="name" placeholder="Lead / company name" required style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <input name="source" placeholder="Source" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <input name="interest" placeholder="Interest" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <button type="submit" class="btn">Create</button>
+    </form>
+  </details>
+</div>
+
+<div style="display:flex;gap:14px;overflow-x:auto">
+  {% for stage, leads in columns %}
+  <div style="background:#0e1f3d;border:1px solid #233554;border-radius:12px;padding:12px;flex:1;min-width:220px">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#8892b0;margin-bottom:10px;padding:0 4px">
+      <span>{{ stage }}</span><span>{{ leads|length }}</span>
+    </div>
+    {% for l in leads %}
+    <div class="card" style="padding:12px;margin-bottom:10px;{{ 'border-color:#2a5c45' if stage == 'Won' }}">
+      <strong style="font-size:13px">{{ l.name }}</strong>
+      <p class="muted" style="margin:6px 0;font-size:12px">{{ l.interest or l.source or "—" }}</p>
+      <select onchange="qoApiAndReload('/leads/{{ l.id }}/status', {status: this.value})" style="width:100%;background:#0a192f;border:1px solid #233554;color:#e6f1ff;border-radius:6px;padding:5px 7px;font-size:11px">
+        {% for s in all_stages %}
+        <option value="{{ s }}" {{ "selected" if l.status == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoSubmitLead(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  await qoApiAndReload("/leads", {name: f.name.value, source: f.source.value, interest: f.interest.value});
+  return false;
+}
+</script>
+{% endblock %}

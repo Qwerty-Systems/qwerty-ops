@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Ideas{% endblock %}
+{% block pagetitle %}Ideas{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap">
+  <div role="tablist" aria-label="Filter ideas" style="display:flex;gap:6px;background:#112240;border:1px solid #233554;border-radius:9px;padding:4px;flex-wrap:wrap">
+    <a href="/ui/ideas" aria-selected="{{ 'true' if not status else 'false' }}" style="background:{{ '#233554' if not status else 'transparent' }};color:{{ '#e6f1ff' if not status else '#8892b0' }};border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600">All</a>
+    {% for s in statuses %}
+    <a href="/ui/ideas?status={{ s }}" aria-selected="{{ 'true' if status == s else 'false' }}" style="background:{{ '#233554' if status == s else 'transparent' }};color:{{ '#e6f1ff' if status == s else '#8892b0' }};border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600">{{ s }}</a>
+    {% endfor %}
+  </div>
+  <details style="margin-left:auto">
+    <summary class="btn" style="display:inline-block;list-style:none">+ New idea</summary>
+    <form id="idea-form" style="margin-top:10px;background:#112240;border:1px solid #233554;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;width:360px;max-width:80vw" onsubmit="return qoSubmitIdea(event)">
+      <input name="title" placeholder="Title" required style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <textarea name="description" placeholder="Description" rows="2" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px"></textarea>
+      <input name="target_client_type" placeholder="Target client type" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <div style="display:flex;gap:6px">
+        <input name="est_cost_kes" type="number" placeholder="Est. cost (KES)" style="flex:1;background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+        <input name="est_revenue_year1_kes" type="number" placeholder="Rev Y1 (KES)" style="flex:1;background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      </div>
+      <button type="submit" class="btn">Create</button>
+    </form>
+  </details>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="display:grid;grid-template-columns:72px 1fr 120px 120px 130px;gap:12px;padding:14px 16px;border-bottom:1px solid #1a2a4a;color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">
+    <span>Score</span><span>Title</span><span>Cost</span><span>Rev Y1</span><span>Status</span>
+  </div>
+  {% for i in ideas %}
+  <a href="/ui/ideas/{{ i.id }}" style="display:grid;grid-template-columns:72px 1fr 120px 120px 130px;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #1a2a4a;color:#e6f1ff">
+    <span class="chip" style="background:{{ '#1f3b2e;color:#7fe6a8' if i.viability_verdict == 'Pursue' else ('#3b3115;color:#f3cf6b' if i.viability_verdict == 'Explore further' else '#2a2f3d;color:#8892b0') }}">{{ i.viability_score|round|int }}</span>
+    <span style="font-weight:600">{{ i.title }}</span>
+    <span class="muted">{{ "KES {:,.0f}".format(i.est_cost_kes) if i.est_cost_kes else "—" }}</span>
+    <span class="muted">{{ "KES {:,.0f}".format(i.est_revenue_year1_kes) if i.est_revenue_year1_kes else "—" }}</span>
+    <span class="chip" style="background:#233554;color:#8892b0">{{ i.status }}</span>
+  </a>
+  {% else %}
+  <div style="padding:20px;color:#8892b0;font-size:13px">No ideas yet — add one above.</div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoSubmitIdea(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const body = {
+    title: f.title.value,
+    description: f.description.value,
+    target_client_type: f.target_client_type.value,
+    est_cost_kes: f.est_cost_kes.value ? Number(f.est_cost_kes.value) : null,
+    est_revenue_year1_kes: f.est_revenue_year1_kes.value ? Number(f.est_revenue_year1_kes.value) : null,
+  };
+  await qoApiAndReload("/ideas", body);
+  return false;
+}
+</script>
+{% endblock %}

@@ -283,11 +283,34 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    a baffling `TypeError: unhashable type: 'dict'` deep inside Jinja2 —
    previously (wrongly) written off as a sandbox-only quirk; it
    reproduces identically in a real deployment. Both are fixed now.
+9. ~~**A real web frontend**~~ — built: every screen in the design canvas
+   that this repo actually has data for now has a real, server-rendered
+   page under `/ui/` (`app/templates/*.html`, matching the canvas's dark
+   navy / teal look) — Ideas + idea detail, Projects + project detail,
+   Pipeline (kanban by lead status), Finance, Approvals, Agent (chat),
+   and Settings; `/` itself is the Today dashboard. Clients, Career and
+   Lab get an honest "not wired in yet" page instead of invented data,
+   since those depend on ITFlow, jobpipe and KinectSuite respectively
+   (see items 1–3). Page actions (approve/reject, change a status,
+   promote an idea, add a task, send a chat message) are small `fetch()`
+   calls straight at the REST routes above — one source of truth for the
+   logic, two ways to drive it (the agent, or you in a browser).
+   Turning on `QWERTYOPS_API_KEY` locks these pages too (browsers can't
+   attach a custom header to a page load), so visiting any page without
+   a valid session now redirects to `/login`: submit the key once there
+   and it's remembered via an `HttpOnly` cookie (`qwerty_ops_key`, 30
+   days) that your own browser — and the UI's own same-origin `fetch()`
+   calls — sends automatically from then on. The REST/MCP side is
+   unaffected: the agent keeps sending `X-API-Key` as a header, same as
+   before. `BrandKit` and the mobile artboards stay design references
+   only; this build targets desktop-width browsers first (the CSS does
+   reflow down to phone width, just not pixel-matched to the mobile
+   mockups yet).
 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 35 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 55 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

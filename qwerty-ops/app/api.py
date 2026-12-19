@@ -12,12 +12,15 @@ live behind the same middleware in one process now). See app/auth.py.
 """
 from __future__ import annotations
 
+import ast
+import os
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
@@ -26,7 +29,7 @@ from . import finance
 from . import mcp_server as agent_tools
 from . import models
 from . import queue as job_queue
-from .auth import ApiKeyMiddleware
+from .auth import COOKIE_NAME, ApiKeyMiddleware
 
 models.init_db()
 
@@ -57,6 +60,86 @@ app.add_middleware(ApiKeyMiddleware)
 for _route in _mcp_asgi_app.routes:
     app.router.routes.append(_route)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+
+def _qo_date(value) -> str:
+    """Jinja filter: epoch seconds (how every timestamp in this app is
+    stored) -> a short human date, for the dashboard/approvals/finance
+    screens. Blank for anything unset rather than raising."""
+    if not value:
+        return "—"
+    try:
+        return datetime.fromtimestamp(float(value)).strftime("%d %b, %H:%M")
+    except (TypeError, ValueError, OSError):
+        return "—"
+
+
+templates.env.filters["qo_date"] = _qo_date
+
+
+def _ctx(request: Request, active: str, **extra) -> dict:
+    """Context every page template needs regardless of what it's actually
+    showing -- which nav item is active, and the approvals badge count
+    base.html's nav rail and topbar both render."""
+    ctx = {
+        "request": request,
+        "active": active,
+        "pending_approvals": len(models.list_approvals("pending")),
+        "owner_name": os.environ.get("QWERTYOPS_OWNER_NAME", "ROKU"),
+    }
+    ctx.update(extra)
+    return ctx
+
+
+def _idea_breakdown(idea: dict) -> list[tuple[str, float]]:
+    """idea['viability_breakdown'] is a Python dict repr (str(dict), see
+    models.create_idea) rather than JSON -- ast.literal_eval is the safe
+    way to read a literal back, same idea as json.loads but for repr()."""
+    raw = idea.get("viability_breakdown")
+    if not raw:
+        return []
+    try:
+        parts = ast.literal_eval(raw)
+    except (ValueError, SyntaxError):
+        return []
+    labels = {
+        "market_signal": "Market signal", "strategic_fit": "Strategic fit",
+        "technical_fit": "Technical fit", "roi": "ROI", "effort_inverse": "Effort (inverse)",
+    }
+    return [(labels.get(k, k), v) for k, v in parts.items()]
+
+
+# -------------------------------------------------------------- login -----
+
+@app.get("/login", response_class=HTMLResponse)
+def login_form(request: Request, next: str = "/", error: str = ""):
+    return templates.TemplateResponse(request, "login.html", {"next": next, "error": error})
+
+
+@app.post("/login")
+def login_submit(request: Request, key: str = Form(...), next: str = Form("/")):
+    configured = os.environ.get("QWERTYOPS_API_KEY", "")
+    if not configured or key != configured:
+        return RedirectResponse(
+            f"/login?next={next}&error=Incorrect+key", status_code=303,
+        )
+    response = RedirectResponse(next or "/", status_code=303)
+    # HttpOnly: this cookie never needs to be read by page JS -- the
+    # browser attaches it automatically on every same-origin request
+    # (including the UI's own fetch() calls), and keeping it out of the
+    # DOM/JS reach is strictly safer. Not Secure-flagged here since this
+    # app doesn't assume it's always served over TLS (e.g. local dev),
+    # but it should be in any reverse-proxied cloud deployment -- see
+    # README for the recommended Caddy/nginx config.
+    response.set_cookie(COOKIE_NAME, configured, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 30)
+    return response
+
+
+@app.post("/logout")
+def logout():
+    response = RedirectResponse("/login", status_code=303)
+    response.delete_cookie(COOKIE_NAME)
+    return response
 
 
 # ------------------------------------------------------------- schemas -----
@@ -390,6 +473,10 @@ def health():
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
     d = models.digest()
+    try:
+        finance_summary = finance.summary(1)
+    except Exception:
+        finance_summary = None
     # Starlette's TemplateResponse takes `request` as its first positional
     # argument (name, then context) -- calling it the old way, with
     # context (including "request") passed where `name` belongs, silently
@@ -397,4 +484,190 @@ def dashboard(request: Request):
     # template cache with a cryptic "unhashable type: 'dict'" deep inside
     # jinja2/utils.py. This was previously (and wrongly) written off as a
     # sandbox-only quirk; it reproduces identically in a real deployment.
-    return templates.TemplateResponse(request, "dashboard.html", {"d": d})
+    return templates.TemplateResponse(
+        request, "dashboard.html",
+        _ctx(request, "today", d=d, finance_summary=finance_summary),
+    )
+
+
+# ------------------------------------------------------------- web UI -----
+#
+# Real, server-rendered screens matching the design canvas (design/ in this
+# repo's root), wired to the same data the REST API above serves -- these
+# live under /ui/ precisely so they don't collide with the JSON routes a
+# path like GET /ideas already means for the agent/MCP side. Actions on
+# these pages (approve, promote, change status, send a chat message) are
+# small fetch() calls straight at the existing REST endpoints, so there's
+# exactly one place that owns each piece of business logic.
+
+@app.get("/ui/ideas", response_class=HTMLResponse)
+def ui_ideas(request: Request, status: Optional[str] = None):
+    all_ideas = models.list_ideas()
+    statuses = sorted({i["status"] for i in all_ideas if i["status"]})
+    ideas = [i for i in all_ideas if not status or i["status"] == status]
+    return templates.TemplateResponse(
+        request, "ideas.html",
+        _ctx(request, "ideas", ideas=ideas, statuses=statuses, status=status),
+    )
+
+
+@app.get("/ui/ideas/{idea_id}", response_class=HTMLResponse)
+def ui_idea_detail(request: Request, idea_id: str):
+    idea = models.get_idea(idea_id)
+    if not idea:
+        raise HTTPException(404, "idea not found")
+    return templates.TemplateResponse(
+        request, "idea_detail.html",
+        _ctx(request, "ideas", idea=idea, breakdown=_idea_breakdown(idea)),
+    )
+
+
+@app.get("/ui/projects", response_class=HTMLResponse)
+def ui_projects(request: Request):
+    projects = [models.get_project(p["id"]) for p in models.list_projects()]
+    return templates.TemplateResponse(
+        request, "projects.html", _ctx(request, "projects", projects=projects),
+    )
+
+
+@app.get("/ui/projects/{project_id}", response_class=HTMLResponse)
+def ui_project_detail(request: Request, project_id: str):
+    project = models.get_project(project_id)
+    if not project:
+        raise HTTPException(404, "project not found")
+    return templates.TemplateResponse(
+        request, "project_detail.html", _ctx(request, "projects", project=project),
+    )
+
+
+# Canonical pipeline stages, in the order the kanban board shows them. A
+# lead whose status isn't one of these (set by hand, or by an older build)
+# still shows up -- in its own trailing column named after that status --
+# rather than silently vanishing from the board.
+_PIPELINE_STAGES = ["New", "Contacted", "In discussion", "Won", "Lost"]
+
+
+@app.get("/ui/pipeline", response_class=HTMLResponse)
+def ui_pipeline(request: Request):
+    leads = models.list_leads()
+    stages = list(_PIPELINE_STAGES)
+    for l in leads:
+        if l["status"] not in stages:
+            stages.append(l["status"])
+    columns = [(s, [l for l in leads if l["status"] == s]) for s in stages]
+    columns = [(s, ls) for s, ls in columns if ls or s in _PIPELINE_STAGES]
+    return templates.TemplateResponse(
+        request, "pipeline.html",
+        _ctx(request, "pipeline", columns=columns, all_stages=stages),
+    )
+
+
+@app.get("/ui/clients", response_class=HTMLResponse)
+def ui_clients(request: Request):
+    # itflow-bridge mirrors ITFlow's own client records over MCP, not over
+    # a REST call this process can make directly -- so until that bridge
+    # is wired up here too, the closest real data this screen can show is
+    # "leads/this own pipeline has marked Won", which is in fact how a
+    # lead becomes a client in this app's own model (set_lead_status).
+    won = [l for l in models.list_leads("Won")]
+    return templates.TemplateResponse(
+        request, "external_stub.html",
+        _ctx(
+            request, "clients",
+            page_title="Clients",
+            blurb=(
+                "Full client records live in ITFlow and are mirrored by itflow-bridge's "
+                "MCP tools, not by a REST call this screen can make yet. Shown below: "
+                "leads this pipeline has already marked Won, which is this app's own "
+                "stand-in for \"became a client.\""
+            ),
+            items=[{"name": l["name"], "detail": l.get("itflow_client_id") or "no ITFlow client id yet"} for l in won],
+            link="/ui/pipeline", link_label="Open pipeline",
+        ),
+    )
+
+
+@app.get("/ui/career", response_class=HTMLResponse)
+def ui_career(request: Request):
+    return templates.TemplateResponse(
+        request, "external_stub.html",
+        _ctx(
+            request, "career",
+            page_title="Career",
+            blurb=(
+                "Job applications and fit scoring are tracked in jobpipe, a separate "
+                "repo, not in qwerty-ops' own database -- so there's nothing this "
+                "screen can query yet. See the main README's \"Suggested next rounds\" "
+                "for the plan to either host jobpipe alongside this app or expose it "
+                "over its own small API this screen could call."
+            ),
+        ),
+    )
+
+
+@app.get("/ui/lab", response_class=HTMLResponse)
+def ui_lab(request: Request):
+    return templates.TemplateResponse(
+        request, "external_stub.html",
+        _ctx(
+            request, "lab",
+            page_title="Lab",
+            blurb=(
+                "KinectSuite runs standalone on the home PC and isn't wired into "
+                "qwerty-ops' job queue or database yet. Once it exposes a status "
+                "endpoint or pushes results through scripts/home_worker.py, this "
+                "screen can show it the same way Finance shows sms_stat imports."
+            ),
+        ),
+    )
+
+
+@app.get("/ui/finance", response_class=HTMLResponse)
+def ui_finance(request: Request):
+    return templates.TemplateResponse(
+        request, "finance.html",
+        _ctx(
+            request, "finance",
+            summary=finance.summary(),
+            transactions=finance.list_transactions(limit=25),
+        ),
+    )
+
+
+@app.get("/ui/approvals", response_class=HTMLResponse)
+def ui_approvals(request: Request):
+    approvals = models.list_approvals()
+    return templates.TemplateResponse(
+        request, "approvals.html", _ctx(request, "approvals", approvals=approvals),
+    )
+
+
+@app.get("/ui/agent", response_class=HTMLResponse)
+def ui_agent(request: Request, conversation_id: Optional[str] = None):
+    conversation = chat.get_conversation(conversation_id) if conversation_id else None
+    return templates.TemplateResponse(
+        request, "agent.html",
+        _ctx(
+            request, "agent",
+            conversations=chat.list_conversations(),
+            conversation=conversation,
+        ),
+    )
+
+
+@app.get("/ui/settings", response_class=HTMLResponse)
+def ui_settings(request: Request):
+    queue_ok = True
+    try:
+        job_queue.queue_depth()
+    except Exception:
+        queue_ok = False
+    return templates.TemplateResponse(
+        request, "settings.html",
+        _ctx(
+            request, "settings",
+            api_key_set=bool(os.environ.get("QWERTYOPS_API_KEY")),
+            db_is_postgres=os.environ.get("DATABASE_URL", "").startswith("postgresql"),
+            queue_ok=queue_ok,
+        ),
+    )

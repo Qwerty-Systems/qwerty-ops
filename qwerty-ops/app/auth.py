@@ -7,6 +7,17 @@ Guards both faces of qwerty-ops: the REST API (app/api.py, normally
 -- leave it unset and nothing is enforced, which is fine for local dev
 behind nothing but localhost, and never fine for anything reachable off
 the box (that's exactly the gap this closes).
+
+The REST/MCP side (agent, curl, mcp-config.json) sends the key as the
+X-API-Key header every time, same as before. The browser side (the real
+HTML frontend under app/templates) can't realistically attach a custom
+header to every link click and full-page navigation, so ApiKeyMiddleware
+also accepts the key from a cookie (COOKIE_NAME) -- set once at /login,
+then sent automatically by the browser on every same-origin request,
+fetch() calls from the UI's own JS included. A browser request (one that
+says it wants HTML) with neither a valid header nor a valid cookie is
+redirected to /login instead of getting a bare 401, since a person can
+act on a login form and can't act on a JSON error body.
 """
 from __future__ import annotations
 
@@ -14,12 +25,15 @@ import os
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 # Paths that stay reachable with no key -- just enough for a reverse
-# proxy or load balancer's own health check, nothing that holds data.
-OPEN_PATHS = {"/health"}
+# proxy or load balancer's own health check and the login form itself,
+# nothing that holds data.
+OPEN_PATHS = {"/health", "/login"}
+
+COOKIE_NAME = "qwerty_ops_key"
 
 
 def _configured_key(api_key: str | None) -> str:
@@ -38,9 +52,13 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if not self.api_key or request.url.path in OPEN_PATHS:
             return await call_next(request)
-        if request.headers.get("x-api-key") != self.api_key:
-            return JSONResponse({"detail": "missing or invalid X-API-Key"}, status_code=401)
-        return await call_next(request)
+        if request.headers.get("x-api-key") == self.api_key:
+            return await call_next(request)
+        if request.cookies.get(COOKIE_NAME) == self.api_key:
+            return await call_next(request)
+        if "text/html" in request.headers.get("accept", ""):
+            return RedirectResponse(f"/login?next={request.url.path}", status_code=303)
+        return JSONResponse({"detail": "missing or invalid X-API-Key"}, status_code=401)
 
 
 class RawApiKeyMiddleware:

@@ -1,0 +1,129 @@
+import importlib
+import os
+import tempfile
+
+import pytest
+from fastapi.testclient import TestClient
+
+tmp = tempfile.mkdtemp()
+os.environ["QWERTYOPS_HOME"] = tmp
+
+
+def _fresh_app():
+    """Same reasoning as test_api.py's helper: app.api wires up its
+    middleware and /mcp mount at import time, and the mounted MCP app's
+    session manager can only run() once per instance -- so both modules
+    get reloaded for a clean app per test."""
+    from app import mcp_server as mcp_module
+    importlib.reload(mcp_module)
+    from app import api as api_module
+    importlib.reload(api_module)
+    return api_module.app
+
+
+@pytest.fixture
+def client():
+    os.environ.pop("QWERTYOPS_API_KEY", None)
+    with TestClient(_fresh_app()) as c:
+        yield c
+
+
+@pytest.fixture
+def seeded(client):
+    """A client with one idea, one project (with a task) and one lead --
+    enough that every /ui/ page's real (non-empty) branch renders, not
+    just its empty state."""
+    idea = client.post("/ideas", json={
+        "title": "POS for kiosks", "est_cost_kes": 80000, "est_revenue_year1_kes": 400000,
+        "market_signal": 9, "strategic_fit": 8, "technical_fit": 8,
+    }).json()
+    project = client.post("/projects", json={"name": "Site rebuild", "client_name": "Acme"}).json()
+    client.post(f"/projects/{project['id']}/status", json={"status": "Active"})
+    client.post(f"/projects/{project['id']}/tasks", json={"title": "Deploy"})
+    client.post("/leads", json={"name": "Kamau Ltd", "source": "referral", "interest": "inventory"})
+    client.post("/approvals", json={
+        "kind": "test", "summary": "Approve email to Acme", "diff": "+ hello",
+        "apply_fn": "set_idea_status", "apply_args": {"idea_id": idea["id"], "status": "Researching"},
+    })
+    client.post("/chat", json={"message": "what's blocking the rebuild?"})
+    return client, idea, project
+
+
+@pytest.mark.parametrize("path", [
+    "/", "/ui/ideas", "/ui/projects", "/ui/pipeline", "/ui/finance",
+    "/ui/approvals", "/ui/agent", "/ui/settings", "/ui/clients", "/ui/career", "/ui/lab", "/login",
+])
+def test_every_ui_page_renders(seeded, path):
+    client, _idea, _project = seeded
+    resp = client.get(path)
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+
+
+def test_idea_detail_renders(seeded):
+    client, idea, _project = seeded
+    resp = client.get(f"/ui/ideas/{idea['id']}")
+    assert resp.status_code == 200
+    assert idea["title"] in resp.text
+
+
+def test_idea_detail_404s_for_unknown_id(client):
+    assert client.get("/ui/ideas/nope").status_code == 404
+
+
+def test_project_detail_renders_with_task(seeded):
+    client, _idea, project = seeded
+    resp = client.get(f"/ui/projects/{project['id']}")
+    assert resp.status_code == 200
+    assert "Deploy" in resp.text
+
+
+def test_agent_conversation_view_renders(seeded):
+    client, _idea, _project = seeded
+    conv_id = client.get("/chat").json()[0]["id"]
+    resp = client.get(f"/ui/agent?conversation_id={conv_id}")
+    assert resp.status_code == 200
+
+
+# ----------------------------------------------------------- login flow ----
+
+@pytest.fixture
+def auth_client():
+    os.environ["QWERTYOPS_API_KEY"] = "test-secret-key"
+    try:
+        with TestClient(_fresh_app()) as c:
+            yield c
+    finally:
+        os.environ.pop("QWERTYOPS_API_KEY", None)
+
+
+def test_browser_style_request_without_a_key_is_sent_to_login(auth_client):
+    resp = auth_client.get("/", headers={"Accept": "text/html"}, follow_redirects=False)
+    assert resp.status_code == 303
+    assert resp.headers["location"].startswith("/login")
+
+
+def test_json_request_without_a_key_still_gets_a_plain_401(auth_client):
+    resp = auth_client.get("/ideas", headers={"Accept": "application/json"})
+    assert resp.status_code == 401
+
+
+def test_wrong_key_at_login_is_rejected_without_a_cookie(auth_client):
+    resp = auth_client.post("/login", data={"key": "nope", "next": "/"}, follow_redirects=False)
+    assert resp.status_code == 303
+    assert "login" in resp.headers["location"]
+    assert "qwerty_ops_key" not in resp.cookies
+
+
+def test_right_key_at_login_sets_a_cookie_that_unlocks_the_ui(auth_client):
+    resp = auth_client.post("/login", data={"key": "test-secret-key", "next": "/"}, follow_redirects=False)
+    assert resp.status_code == 303
+    assert auth_client.cookies.get("qwerty_ops_key") == "test-secret-key"
+
+    page = auth_client.get("/")
+    assert page.status_code == 200
+
+    # The same cookie, sent automatically on a same-origin fetch() from the
+    # UI's own JS, also satisfies the REST API -- no separate header needed.
+    created = auth_client.post("/ideas", json={"title": "via cookie"})
+    assert created.status_code == 200

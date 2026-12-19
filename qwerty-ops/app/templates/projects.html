@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Projects{% endblock %}
+{% block pagetitle %}Projects{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:22px">
+  <div style="flex:1"></div>
+  <details>
+    <summary class="btn" style="display:inline-block;list-style:none">+ New project</summary>
+    <form style="position:absolute;right:28px;margin-top:10px;background:#112240;border:1px solid #233554;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;width:320px;max-width:80vw;z-index:1" onsubmit="return qoSubmitProject(event)">
+      <input name="name" placeholder="Project name" required style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <input name="client_name" placeholder="Client (optional)" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <input name="target_date" type="date" style="background:#0a192f;border:1px solid #233554;border-radius:7px;color:#e6f1ff;padding:9px 11px;font-size:13px">
+      <button type="submit" class="btn">Create</button>
+    </form>
+  </details>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+  {% for p in projects %}
+  <div class="card" style="{{ 'opacity:0.7' if p.status == 'Done' }}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0;font-size:15px;font-weight:700">{{ p.name }}</h3>
+      <span class="chip" style="background:{{ '#1f3b2e;color:#7fe6a8' if p.status == 'Done' else ('rgba(100,255,218,0.15);color:#64ffda' if p.status == 'Active' else '#2a2f3d;color:#8892b0') }}">{{ p.status }}</span>
+    </div>
+    <p class="muted" style="margin:0 0 10px;font-size:12px">{{ p.client_name or "internal" }}{% if p.target_date %} · Due {{ p.target_date }}{% endif %}</p>
+    {% set done = p.tasks|selectattr("status", "equalto", "Done")|list|length %}
+    {% set total = p.tasks|length %}
+    {% set pct = ((done / total * 100) if total else 0)|round|int %}
+    <div class="bar-track"><div class="bar-fill" style="width:{{ pct }}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#8892b0;margin:4px 0 10px"><span>{{ pct }}% complete</span><span>{{ done }}/{{ total }} tasks</span></div>
+    <a href="/ui/projects/{{ p.id }}" style="font-size:12px;display:inline-block;margin-top:8px">Open project →</a>
+  </div>
+  {% else %}
+  <p class="muted">No projects yet — promote an idea from the Ideas board.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoSubmitProject(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  await qoApiAndReload("/projects", {
+    name: f.name.value, client_name: f.client_name.value, target_date: f.target_date.value,
+  });
+  return false;
+}
+</script>
+{% endblock %}

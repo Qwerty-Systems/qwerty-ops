@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Agent{% endblock %}
+{% block header %}
+<header class="topbar">
+  <h1 style="font-size:18px;flex:1">Agent</h1>
+  <select onchange="window.location.href='/ui/agent?conversation_id=' + this.value" style="background:#112240;border:1px solid #233554;color:#e6f1ff;border-radius:7px;padding:6px 10px;font-size:12px">
+    <option value="">New conversation</option>
+    {% for c in conversations %}
+    <option value="{{ c.id }}" {{ "selected" if conversation and conversation.id == c.id }}>{{ c.title or c.id }}</option>
+    {% endfor %}
+  </select>
+  <span class="pill" style="background:rgba(100,255,218,0.12);color:#64ffda">● Routes to home-PC worker · Ollama</span>
+</header>
+{% endblock %}
+{% block content %}
+<div id="qo-chat" style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px">
+  {% if conversation %}
+  {% for m in conversation.messages %}
+  <div style="max-width:72%;padding:12px 15px;border-radius:12px;font-size:13px;line-height:1.5;{{ 'background:#233554;margin-left:auto' if m.role == 'user' else 'background:#112240;border:1px solid #233554' }}">
+    {{ m.content if m.status == "complete" else "…thinking" }}
+    {% if m.sources %}
+    <div style="margin-top:8px">
+      {% for s in m.sources %}<span class="chip" style="background:rgba(100,255,218,0.1);color:#64ffda;margin-right:4px">{{ s }}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="muted">Ask about a project, idea, lead or finance — the agent reads across qwerty-ops' own data.</p>
+  {% endif %}
+</div>
+
+<form id="qo-chat-form" style="display:flex;gap:10px" onsubmit="return qoSendChat(event)">
+  <input type="hidden" name="conversation_id" value="{{ conversation.id if conversation else '' }}">
+  <input name="message" type="text" placeholder="Ask about a project, idea, client or application…" required autocomplete="off" style="flex:1;background:#112240;border:1px solid #233554;border-radius:9px;color:#e6f1ff;padding:12px 14px;font-size:14px">
+  <button type="submit" class="btn">Send</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoSendChat(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const resp = await qoApi("/chat", {
+    message: f.message.value,
+    conversation_id: f.conversation_id.value || null,
+  });
+  window.location.href = "/ui/agent?conversation_id=" + resp.conversation_id;
+  return false;
+}
+</script>
+{% endblock %}

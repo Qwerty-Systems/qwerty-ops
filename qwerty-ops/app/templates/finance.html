@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Finance{% endblock %}
+{% block header %}
+<header class="topbar">
+  <h1 style="font-size:18px;flex:1">Finance</h1>
+  <span class="pill" style="background:#112240;border:1px solid #233554;color:#8892b0">sms_stat · M-Pesa SMS parser, on-device</span>
+  <a href="/finance/export.csv" class="btn-ghost">Export CSV</a>
+</header>
+{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 20px;font-size:13px">Personal and business M-Pesa activity, parsed from SMS on your phone and imported via <code>POST /finance/import</code>. Categorized automatically; nothing leaves your own stack.</p>
+
+<div class="card" style="display:flex;gap:28px;margin-bottom:18px;flex-wrap:wrap">
+  <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:#64ffda">KES {{ "{:,.0f}".format(summary.total_in) }}</div><div class="muted" style="font-size:11px;text-transform:uppercase">In, all time</div></div>
+  <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:#64ffda">KES {{ "{:,.0f}".format(summary.total_out) }}</div><div class="muted" style="font-size:11px;text-transform:uppercase">Out, all time</div></div>
+  <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:#64ffda">KES {{ "{:,.0f}".format(summary.net) }}</div><div class="muted" style="font-size:11px;text-transform:uppercase">Net</div></div>
+  <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:#64ffda">{{ summary.transaction_count }}</div><div class="muted" style="font-size:11px;text-transform:uppercase">Transactions</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px">
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="display:grid;grid-template-columns:90px 1.4fr 110px 100px;gap:12px;padding:12px 16px;border-bottom:1px solid #233554;color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">
+      <span>Date</span><span>Counterparty</span><span>Amount</span><span>Category</span>
+    </div>
+    {% for t in transactions %}
+    <div style="display:grid;grid-template-columns:90px 1.4fr 110px 100px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #1a2a4a;font-size:13px">
+      <span class="muted">{{ t.occurred_at|qo_date }}</span>
+      <span>{{ t.counterparty or t.mpesa_type or "—" }}</span>
+      <span style="color:{{ '#7fe6a8' if t.direction == 'in' else '#ff9d9d' }}">{{ '+' if t.direction == 'in' else '-' }}{{ "{:,.0f}".format(t.amount_kes) }}</span>
+      <span class="chip" style="background:#233554;color:#8892b0">{{ t.category }}</span>
+    </div>
+    {% else %}
+    <div style="padding:20px;color:#8892b0;font-size:13px">No transactions imported yet — POST an sms_stat CSV export to /finance/import.</div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2 class="section">By category</h2>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+      {% for c in summary.by_category[:8] %}
+      {% set max_amt = summary.by_category[0].amount if summary.by_category else 1 %}
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>{{ c.category }}</span><span>KES {{ "{:,.0f}".format(c.amount) }}</span></div>
+        <div style="height:6px;background:#1a2a4a;border-radius:3px"><div style="width:{{ (c.amount / max_amt * 100) if max_amt else 0 }}%;height:100%;background:#8892b0;border-radius:3px"></div></div>
+      </div>
+      {% else %}
+      <p class="muted">No categorized activity yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

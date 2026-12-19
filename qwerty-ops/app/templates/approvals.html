@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Approvals{% endblock %}
+{% block pagetitle %}Approvals{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 20px;font-size:13px">Every write the agent proposes but hasn't been told to make yet. Unreviewed items expire after 7 days by default.</p>
+
+{% for a in approvals %}
+<div class="card" style="margin-bottom:14px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+    <div>
+      <strong style="font-size:14px">{{ a.summary }}</strong>
+      <div class="muted" style="font-size:12px">{{ a.kind }}{% if a.entity %} · {{ a.entity }}{% endif %} · proposed {{ a.created_at|qo_date }} · expires {{ a.expires_at|qo_date }}</div>
+    </div>
+    {% if a.status == "pending" %}
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-ghost btn-small" style="color:#8892b0" onclick="qoDecide('{{ a.id }}', 'reject')">Reject</button>
+      <button type="button" class="btn btn-small" onclick="qoDecide('{{ a.id }}', 'approve')">Approve</button>
+    </div>
+    {% else %}
+    <span class="chip" style="background:{{ '#1f3b2e;color:#7fe6a8' if a.status == 'approved' else '#3b1f23;color:#ff9d9d' }}">{{ a.status }}</span>
+    {% endif %}
+  </div>
+  <span style="display:block;background:rgba(100,255,218,0.1);color:#9dffe8;padding:6px 10px;border-radius:6px;font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap">{{ a.diff }}</span>
+</div>
+{% else %}
+<p class="muted">Nothing pending — every proposed write has been decided.</p>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoDecide(id, decision) {
+  await qoApiAndReload("/approvals/" + id + "/decide", {decision: decision});
+}
+</script>
+{% endblock %}

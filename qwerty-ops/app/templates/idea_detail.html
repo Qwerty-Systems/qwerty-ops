@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · {{ idea.title }}{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<a href="/ui/ideas" style="font-size:13px;color:#8892b0;display:inline-block;margin-bottom:12px">&larr; Ideas</a>
+<div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:22px;flex-wrap:wrap">
+  <div style="flex:1;min-width:260px">
+    <h1 style="margin:0 0 6px">{{ idea.title }}</h1>
+    <p class="muted" style="margin:0;font-size:13px;max-width:60ch">{{ idea.description or "No description yet." }}</p>
+  </div>
+  <div style="text-align:center;background:rgba(100,255,218,0.1);border:1px solid #64ffda;border-radius:10px;padding:10px 20px">
+    <div style="font-size:30px;font-weight:700;color:#64ffda;line-height:1">{{ idea.viability_score|round|int if idea.viability_score is not none else "—" }}</div>
+    <div class="muted" style="font-size:11px;text-transform:uppercase">{{ idea.viability_verdict or "Unscored" }}</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-self:center">
+    {% if idea.viability_verdict == "Pursue" and idea.status != "Promoted" %}
+    <button type="button" class="btn" onclick="qoApiAndReload('/ideas/{{ idea.id }}/promote?client_name=', null)">Promote to project</button>
+    {% endif %}
+    <select onchange="if (this.value) qoApiAndReload('/ideas/{{ idea.id }}/status', {status: this.value})" class="btn-ghost">
+      <option value="">Change status…</option>
+      {% for s in ["New", "Researching", "Scored", "Rejected"] %}
+      <option value="{{ s }}" {{ "selected" if idea.status == s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px">
+  <div class="card">
+    <h2 class="section">Viability breakdown</h2>
+    {% if breakdown %}
+    <div style="display:flex;flex-direction:column;gap:12px">
+      {% for label, pct in breakdown %}
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>{{ label }}</span><span>{{ pct|round|int }}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:{{ pct }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p style="margin:16px 0 0;font-size:12px;color:#4d5a79">Weights: market 30% · strategic 20% · technical 20% · ROI 20% · effort 10%</p>
+    {% else %}
+    <p class="muted">Not scored yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 class="section">Financial scenario</h2>
+    <div class="statrow"><span>Est. build cost</span><span style="font-weight:600">{{ "KES {:,.0f}".format(idea.est_cost_kes) if idea.est_cost_kes else "—" }}</span></div>
+    <div class="statrow"><span>Year 1 revenue</span><span style="font-weight:600">{{ "KES {:,.0f}".format(idea.est_revenue_year1_kes) if idea.est_revenue_year1_kes else "—" }}</span></div>
+    <div class="statrow"><span>Est. effort</span><span style="font-weight:600">{{ (idea.est_effort_days|string + " days") if idea.est_effort_days else "—" }}</span></div>
+    <div class="statrow"><span>Target client type</span><span style="font-weight:600">{{ idea.target_client_type or "—" }}</span></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px">
+  <h2 class="section">Notes</h2>
+  <p style="margin:0;font-size:13px;color:#c3cbdc;line-height:1.6">{{ idea.notes or "No notes." }}</p>
+</div>
+{% endblock %}
