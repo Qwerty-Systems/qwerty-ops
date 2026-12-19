@@ -1,9 +1,18 @@
-"""FastAPI app: REST API + a small server-rendered dashboard for qwerty-ops.
+"""FastAPI app: REST API + a small server-rendered dashboard for
+qwerty-ops, with the MCP server (app.mcp_server) mounted at /mcp so the
+agent reaches both over the same host/port -- matching the single URL
+agent-config/mcp-config.example.json already points at
+(https://ops.qwerty.co.ke/mcp, reverse-proxied to this process).
 
 Run: uvicorn app.api:app --host 127.0.0.1 --port 8900
+
+Set QWERTYOPS_API_KEY to require it as an X-API-Key header on every
+route except /health (covers the REST API and /mcp alike, since both
+live behind the same middleware in one process now). See app/auth.py.
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
@@ -14,12 +23,39 @@ from pydantic import BaseModel
 
 from . import chat
 from . import finance
+from . import mcp_server as agent_tools
 from . import models
 from . import queue as job_queue
+from .auth import ApiKeyMiddleware
 
 models.init_db()
 
-app = FastAPI(title="qwerty-ops", version="0.1.0")
+# FastMCP's own streamable_http_path defaults to "/mcp" already, which
+# is exactly where we want it. We add its route directly to this app's
+# router rather than app.mount("/mcp", ...): a Mount only matches "/mcp/"
+# and 307-redirects a request for the bare "/mcp" agent-config.json
+# actually points at -- harmless with curl -L, but a redirect whose
+# Location header depends on this process seeing the real external
+# scheme/host (via X-Forwarded-* from the reverse proxy) is one more way
+# for that to come out wrong. Adding the route directly matches "/mcp"
+# exactly, no redirect involved.
+agent_tools.mcp.settings.streamable_http_path = "/mcp"
+_mcp_asgi_app = agent_tools.mcp.streamable_http_app()
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    # Nothing mounts/includes this sub-app's own lifespan (only the
+    # top-level app's is invoked by the ASGI server) -- so its session
+    # manager has to be started explicitly here instead.
+    async with agent_tools.mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="qwerty-ops", version="0.1.0", lifespan=_lifespan)
+app.add_middleware(ApiKeyMiddleware)
+for _route in _mcp_asgi_app.routes:
+    app.router.routes.append(_route)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
 
@@ -354,7 +390,11 @@ def health():
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
     d = models.digest()
-    return templates.TemplateResponse(
-        "dashboard.html",
-        {"request": request, "d": d},
-    )
+    # Starlette's TemplateResponse takes `request` as its first positional
+    # argument (name, then context) -- calling it the old way, with
+    # context (including "request") passed where `name` belongs, silently
+    # makes `name` a dict instead of a string, which breaks Jinja2's
+    # template cache with a cryptic "unhashable type: 'dict'" deep inside
+    # jinja2/utils.py. This was previously (and wrongly) written off as a
+    # sandbox-only quirk; it reproduces identically in a real deployment.
+    return templates.TemplateResponse(request, "dashboard.html", {"d": d})

@@ -11,7 +11,8 @@
 # header for why it's a separate file.
 #
 # Usage:
-#   cp .env.example .env   # fill in ITFLOW_BASE_URL, ITFLOW_API_KEY, QWERTYOPS_DB_PASSWORD
+#   cp .env.example .env   # fill in ITFLOW_BASE_URL, ITFLOW_API_KEY, QWERTYOPS_DB_PASSWORD,
+#                           # QWERTYOPS_API_KEY, ITFLOW_BRIDGE_API_KEY
 #   docker compose -f docker-compose.cloud.yml up -d --build
 #
 # Home PC (not part of this compose file -- run separately, nothing here
@@ -53,6 +54,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://qwerty_ops:${QWERTYOPS_DB_PASSWORD}@qwerty-ops-db:5432/qwerty_ops
       REDIS_URL: redis://qwerty-ops-redis:6379/0
+      QWERTYOPS_API_KEY: ${QWERTYOPS_API_KEY:-}   # strongly recommended here -- see app/auth.py
     ports:
       - "127.0.0.1:8900:8900"   # put behind your existing reverse proxy; don't expose directly
 
@@ -63,6 +65,7 @@ services:
     environment:
       ITFLOW_BASE_URL: ${ITFLOW_BASE_URL}
       ITFLOW_API_KEY: ${ITFLOW_API_KEY}
+      ITFLOW_BRIDGE_API_KEY: ${ITFLOW_BRIDGE_API_KEY:-}   # strongly recommended here -- see auth.py (not ITFLOW_API_KEY above, that's this bridge's own key INTO ITFlow)
     ports:
       - "127.0.0.1:8902:8902"   # MCP over HTTP, same story: proxy it, don't expose it raw
 

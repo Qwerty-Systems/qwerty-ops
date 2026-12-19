@@ -60,6 +60,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://qwerty_ops:${QWERTYOPS_DB_PASSWORD}@qwerty-ops-db:5432/qwerty_ops
       REDIS_URL: redis://qwerty-ops-redis:6379/0
+      # Everything here is already bound to 127.0.0.1 only, so leaving
+      # this blank (the default) is fine for local dev; set it if you
+      # want auth parity with the cloud box too.
+      QWERTYOPS_API_KEY: ${QWERTYOPS_API_KEY:-}
     ports:
       - "127.0.0.1:8900:8900"
 
@@ -73,6 +77,7 @@ services:
     environment:
       ITFLOW_BASE_URL: ${ITFLOW_BASE_URL}
       ITFLOW_API_KEY: ${ITFLOW_API_KEY}
+      ITFLOW_BRIDGE_API_KEY: ${ITFLOW_BRIDGE_API_KEY:-}
     ports:
       - "127.0.0.1:8902:8902"
 

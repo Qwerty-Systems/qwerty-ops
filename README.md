@@ -165,7 +165,15 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    --profile seed/profile.json --hub seed/hub-data`) wherever you'll run
    the agent.
 2. Copy `agent-config/mcp-config.example.json` into Hermes Desktop's or
-   Claude Desktop's MCP config, filling in your real subdomains.
+   Claude Desktop's MCP config, filling in your real subdomains. qwerty-ops's
+   entry points at `https://ops.qwerty.co.ke/mcp` — that's the same
+   process and port as the REST API and dashboard (:8900): `app/api.py`
+   mounts the MCP server at `/mcp` directly, so there's one thing to run,
+   one port to proxy, and one `QWERTYOPS_API_KEY` guarding both faces of
+   it. itflow-bridge's MCP server is its own separate process/port
+   (:8902) with its own `ITFLOW_BRIDGE_API_KEY`. If you set either key,
+   add an `X-API-Key` header with it to that server's entry in your MCP
+   config.
 3. Restart the agent. It should now see tools from all three servers —
    try "what's in my digest across ops and jobpipe" to check all three
    respond.
@@ -257,14 +265,29 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
    consequential calls is a prompt/agent-config choice, not yet
    enforced server-side. Widening the allowlist to more actions (task
    status, finance categorization once that lands) is a follow-up.
-7. **A real auth story** for `qwerty-ops` and `itflow-bridge` (an API key
-   header, same pattern as ITFlow) before anything but your own agent can
-   reach them — right now they trust whatever can connect.
+7. ~~**A real auth story**~~ — built: `QWERTYOPS_API_KEY` and
+   `ITFLOW_BRIDGE_API_KEY` (see `.env.example`), the same `X-API-Key`
+   header pattern ITFlow's own API already uses. Set them and every route
+   but `/health` requires the header; leave them unset and nothing's
+   enforced (fine for local dev behind nothing but localhost, never fine
+   on the cloud box). See `qwerty-ops/app/auth.py` and
+   `itflow-bridge/auth.py`.
+8. **Two bugs found and fixed along the way, worth knowing about if you
+   deployed before this round**: both `pyproject.toml`/`requirements.txt`
+   pinned `mcp>=1.0` with no upper bound, and `mcp` 2.x renamed
+   `FastMCP` — a fresh install broke both MCP servers outright (now
+   pinned `<2.0`). Separately, `app/api.py`'s dashboard route called
+   Starlette's `TemplateResponse` with the pre-`request`-first-argument
+   calling convention, which a newer Starlette silently misinterprets
+   (the context dict ends up bound to the `name` parameter), surfacing as
+   a baffling `TypeError: unhashable type: 'dict'` deep inside Jinja2 —
+   previously (wrongly) written off as a sandbox-only quirk; it
+   reproduces identically in a real deployment. Both are fixed now.
 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 29 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 35 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

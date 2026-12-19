@@ -4,18 +4,27 @@ Add more methods to itflow_client.ITFlowClient and mirror them here as
 you confirm each endpoint against your ITFlow version's API docs.
 
 Config via environment:
-  ITFLOW_BASE_URL   e.g. https://itflow.qwerty.co.ke
-  ITFLOW_API_KEY    an API key from ITFlow's Settings -> API Keys
+  ITFLOW_BASE_URL       e.g. https://itflow.qwerty.co.ke
+  ITFLOW_API_KEY        an API key from ITFlow's Settings -> API Keys
+                        (this bridge's own key INTO ITFlow)
+  ITFLOW_BRIDGE_API_KEY an X-API-Key this bridge itself will require in
+                        --http mode (not to be confused with the above);
+                        unset, --http mode is unauthenticated -- only run
+                        it that way behind something trusted
+  ITFLOW_BRIDGE_HOST    default 0.0.0.0 (--http mode)
+  ITFLOW_BRIDGE_PORT    default 8902 (--http mode)
 
 Run (stdio):  python mcp_server.py
-Run (http):   python mcp_server.py --http   # 127.0.0.1:8902/mcp
+Run (http):   python mcp_server.py --http   # 0.0.0.0:8902/mcp by default
 """
 from __future__ import annotations
 
+import os
 import sys
 
 from mcp.server.fastmcp import FastMCP
 
+from auth import ApiKeyMiddleware
 from itflow_client import ITFlowClient, ITFlowError
 
 mcp = FastMCP("itflow-bridge")
@@ -70,6 +79,19 @@ def itflow_list_tickets(client_id: int | None = None, limit: int = 50) -> list[d
 
 if __name__ == "__main__":
     if "--http" in sys.argv:
-        mcp.run(transport="streamable-http")
+        import uvicorn
+
+        host = os.environ.get("ITFLOW_BRIDGE_HOST", "0.0.0.0")
+        port = int(os.environ.get("ITFLOW_BRIDGE_PORT", "8902"))
+        api_key = os.environ.get("ITFLOW_BRIDGE_API_KEY", "")
+        if not api_key:
+            print(
+                "WARNING: ITFLOW_BRIDGE_API_KEY is not set -- the MCP HTTP endpoint "
+                "is unauthenticated. Set it, or only expose this behind something "
+                "trusted (a tunnel, a VPN, localhost).",
+                file=sys.stderr,
+            )
+        app = ApiKeyMiddleware(mcp.streamable_http_app(), api_key=api_key)
+        uvicorn.run(app, host=host, port=port, log_level=mcp.settings.log_level.lower())
     else:
         mcp.run()

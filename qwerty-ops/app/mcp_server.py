@@ -2,11 +2,24 @@
 Desktop, Claude Code, etc). Mirrors jobpipe's approach: one tool per
 action, thin wrappers over app.models.
 
+In deployment this is mounted inside app.api's FastAPI app at /mcp (see
+there), so the agent reaches it at the same host/port as the REST API --
+that's what agent-config/mcp-config.example.json's qwerty-ops entry
+points at. The run modes below are for stdio use (an agent running on
+the same machine) or standalone HTTP (quick local testing without
+spinning up the whole REST API):
+
 Run (stdio):   python -m app.mcp_server
-Run (http):    python -m app.mcp_server --http   # 127.0.0.1:8901/mcp
+Run (http):    python -m app.mcp_server --http   # 0.0.0.0:8901/mcp by
+               default (QWERTYOPS_MCP_HOST/QWERTYOPS_MCP_PORT override);
+               set QWERTYOPS_API_KEY to require it as an X-API-Key
+               header, same as the REST API in app.api -- unset, this
+               is unauthenticated, so only run --http this way behind
+               something trusted (a tunnel, a VPN, localhost).
 """
 from __future__ import annotations
 
+import os
 import sys
 
 from mcp.server.fastmcp import FastMCP
@@ -15,6 +28,7 @@ from . import chat
 from . import finance
 from . import models
 from . import queue as job_queue
+from .auth import RawApiKeyMiddleware
 
 models.init_db()
 
@@ -282,6 +296,19 @@ def get_home_job_result(job_id: str) -> dict | None:
 
 if __name__ == "__main__":
     if "--http" in sys.argv:
-        mcp.run(transport="streamable-http")
+        import uvicorn
+
+        host = os.environ.get("QWERTYOPS_MCP_HOST", "0.0.0.0")
+        port = int(os.environ.get("QWERTYOPS_MCP_PORT", "8901"))
+        api_key = os.environ.get("QWERTYOPS_API_KEY", "")
+        if not api_key:
+            print(
+                "WARNING: QWERTYOPS_API_KEY is not set -- the MCP HTTP endpoint "
+                "is unauthenticated. Set it, or only expose this behind something "
+                "trusted (a tunnel, a VPN, localhost).",
+                file=sys.stderr,
+            )
+        app = RawApiKeyMiddleware(mcp.streamable_http_app(), api_key=api_key)
+        uvicorn.run(app, host=host, port=port, log_level=mcp.settings.log_level.lower())
     else:
         mcp.run()
