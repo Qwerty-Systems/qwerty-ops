@@ -326,7 +326,7 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 59 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 60 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 
