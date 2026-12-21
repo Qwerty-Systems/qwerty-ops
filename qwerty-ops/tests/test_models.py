@@ -47,6 +47,26 @@ def test_project_tasks_and_digest():
     assert project["id"] in [p["id"] for p in d["active_projects"]]
 
 
+def test_add_task_returns_the_task_not_its_parent_project():
+    """Regression test: add_task used to `return get_project(project_id)`
+    -- every other create_* function (create_idea, create_lead,
+    create_project) returns the row it just created, so a caller reading
+    ["id"] off add_task's result got the *project's* id back instead of
+    the new task's. Anything that then called set_task_status with that
+    id silently updated zero rows. Found by hand while checking the
+    dashboard's per-project progress bar against a freshly completed
+    task; see app/models.py's add_task for the full story."""
+    project = models.create_project(name="Regression check")
+    task = models.add_task(project["id"], "Do the thing")
+    assert task["id"] != project["id"]
+    assert task["title"] == "Do the thing"
+    assert task["status"] == "Todo"
+
+    models.set_task_status(task["id"], "Done")
+    refreshed = models.get_project(project["id"])
+    assert refreshed["tasks"][0]["status"] == "Done"
+
+
 def test_leads_lifecycle():
     lead = models.create_lead(name="Acme Sacco", source="referral", interest="M-Pesa integration")
     models.set_lead_status(lead["id"], "Won", itflow_client_id="itflow-123")

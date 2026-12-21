@@ -3,10 +3,11 @@
 {% block header %}
 <header class="topbar">
   <label style="flex:1;position:relative;min-width:200px">
-    <span style="position:absolute;left:-9999px">Search ideas, projects, leads</span>
-    <input type="text" id="qo-search" placeholder="Search ideas, projects, leads…" style="width:100%;background:#112240;border:1px solid #233554;border-radius:9px;color:#e6f1ff;padding:10px 14px;font-size:14px">
+    <span style="position:absolute;left:-9999px">Search, or ask the agent</span>
+    <span aria-hidden="true" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#4d5a79;font-size:13px">⌘K</span>
+    <input type="text" id="qo-search" placeholder="Search, or ask the agent…" style="width:100%;background:#112240;border:1px solid #233554;border-radius:9px;color:#e6f1ff;padding:10px 14px 10px 52px;font-size:14px">
   </label>
-  <span class="pill" style="background:rgba(100,255,218,0.12);color:#64ffda">● API: online</span>
+  <span class="pill" style="background:{{ 'rgba(100,255,218,0.12);color:#64ffda' if worker_ok else '#3b1f23;color:#ff9d9d' }}">● Worker: {{ "ON" if worker_ok else "unreachable" }}</span>
   <a href="/ui/approvals" class="pill" style="background:#233554;color:#e6f1ff">Approvals · {{ d.counts.pending_approvals }}</a>
 </header>
 {% endblock %}
@@ -45,12 +46,13 @@
     <h2 class="section">Active projects · {{ d.active_projects|length }}</h2>
     {% if d.active_projects %}
     <div style="display:flex;flex-direction:column;gap:14px">
-      {% for p in d.active_projects[:4] %}
+      {% for p in active_projects_with_progress[:4] %}
       <div>
         <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
           <a href="/ui/projects/{{ p.id }}">{{ p.name }}</a>
-          <span class="muted">{{ p.client_name or "internal" }}</span>
+          <span class="muted">{{ p.pct }}%</span>
         </div>
+        <div class="bar-track"><div class="bar-fill" style="width:{{ p.pct }}%"></div></div>
       </div>
       {% endfor %}
     </div>

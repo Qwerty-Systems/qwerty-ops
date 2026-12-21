@@ -478,6 +478,21 @@ def dashboard(request: Request):
         finance_summary = finance.summary(1)
     except Exception:
         finance_summary = None
+    worker_ok = True
+    try:
+        job_queue.queue_depth()
+    except Exception:
+        worker_ok = False
+    # digest()'s active_projects come from list_projects(), which has no
+    # task data -- the design's "Active projects" card shows a real
+    # percent-complete bar per project (design/screens/Main.dc.html), so
+    # fetch each one's tasks here rather than inventing a number.
+    active_projects_with_progress = []
+    for p in d["active_projects"][:4]:
+        full = models.get_project(p["id"])
+        total = len(full["tasks"])
+        done = len([t for t in full["tasks"] if t["status"] == "Done"])
+        active_projects_with_progress.append({**p, "pct": round(done / total * 100) if total else 0})
     # Starlette's TemplateResponse takes `request` as its first positional
     # argument (name, then context) -- calling it the old way, with
     # context (including "request") passed where `name` belongs, silently
@@ -487,7 +502,10 @@ def dashboard(request: Request):
     # sandbox-only quirk; it reproduces identically in a real deployment.
     return templates.TemplateResponse(
         request, "dashboard.html",
-        _ctx(request, "today", d=d, finance_summary=finance_summary),
+        _ctx(
+            request, "today", d=d, finance_summary=finance_summary,
+            worker_ok=worker_ok, active_projects_with_progress=active_projects_with_progress,
+        ),
     )
 
 

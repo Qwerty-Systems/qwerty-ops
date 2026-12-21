@@ -429,6 +429,11 @@ def set_project_status(project_id: str, status: str, note: str = "") -> Optional
     return get_project(project_id)
 
 
+def get_task(task_id: str) -> Optional[dict]:
+    with ENGINE.connect() as c:
+        return _row(c.execute(text("SELECT * FROM tasks WHERE id=:id"), {"id": task_id}))
+
+
 def add_task(project_id: str, title: str, due_date: str = "", notes: str = "") -> dict:
     tid = new_id("task")
     t = now()
@@ -440,7 +445,15 @@ def add_task(project_id: str, title: str, due_date: str = "", notes: str = "") -
              "due_date": due_date, "notes": notes, "created_at": t, "updated_at": t},
         )
     log("task", tid, "created", title)
-    return get_project(project_id)
+    # Every sibling create_* function (create_idea, create_lead,
+    # create_project) returns the row it just created, not its parent --
+    # this used to return get_project(project_id) instead, so a caller
+    # reading ["id"] off the result got the *project's* id back, not the
+    # new task's. Anything that captured that id to act on next (set its
+    # status, say) was silently updating zero rows -- found by hand while
+    # checking the new dashboard's per-project progress bar against a
+    # freshly added, freshly completed task.
+    return get_task(tid)
 
 
 def set_task_status(task_id: str, status: str) -> None:
