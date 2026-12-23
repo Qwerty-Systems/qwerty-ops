@@ -493,6 +493,20 @@ def dashboard(request: Request):
         total = len(full["tasks"])
         done = len([t for t in full["tasks"] if t["status"] == "Done"])
         active_projects_with_progress.append({**p, "pct": round(done / total * 100) if total else 0})
+    # The design's dashboard has one leads panel, "Leads to chase · stale
+    # 7d+" (design/screens/Main.dc.html), not a plain open-leads list --
+    # leads.updated_at is real (bumped on every status change), so this is
+    # a genuine staleness filter, not invented data.
+    now_ts = datetime.now().timestamp()
+    stale_leads = sorted(
+        (
+            {**l, "days_stale": int((now_ts - l["updated_at"]) // 86400)}
+            for l in d["open_leads"]
+            if (now_ts - l["updated_at"]) >= 7 * 86400
+        ),
+        key=lambda l: l["days_stale"],
+        reverse=True,
+    )
     # Starlette's TemplateResponse takes `request` as its first positional
     # argument (name, then context) -- calling it the old way, with
     # context (including "request") passed where `name` belongs, silently
@@ -505,6 +519,7 @@ def dashboard(request: Request):
         _ctx(
             request, "today", d=d, finance_summary=finance_summary,
             worker_ok=worker_ok, active_projects_with_progress=active_projects_with_progress,
+            stale_leads=stale_leads,
         ),
     )
 

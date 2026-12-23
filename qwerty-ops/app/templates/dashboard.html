@@ -39,7 +39,6 @@
   <section class="card" style="grid-column:span 5">
     <h2 class="section">This week</h2>
     <p class="muted" style="font-size:13px">No calendar connected yet — this panel will fill in once one is wired up.</p>
-    <a href="/ui/career" style="font-size:12px;font-weight:600">Open career board →</a>
   </section>
 
   <section class="card" style="grid-column:span 7">
@@ -77,28 +76,25 @@
   </section>
 
   <section class="card" style="grid-column:span 6">
-    <h2 class="section">Open leads · {{ d.open_leads|length }}</h2>
-    {% if d.open_leads %}
+    <h2 class="section">Leads to chase · stale 7d+</h2>
+    {% if stale_leads %}
     <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
-      {% for l in d.open_leads[:5] %}
+      {% for l in stale_leads[:5] %}
       <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #233554">
-        <span>{{ l.name }}</span><span class="muted">{{ l.status }}</span>
+        <span>{{ l.name }}</span><span class="muted">last touch {{ l.days_stale }}d ago</span>
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <p class="muted">No open leads.</p>
+    <p class="muted">Nothing stale — every open lead has been touched in the last week.</p>
     {% endif %}
     <a href="/ui/pipeline" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:600">Open pipeline →</a>
   </section>
 
   <section class="card" style="grid-column:span 6">
-    <h2 class="section">Counts</h2>
-    <div style="display:flex;gap:20px;flex-wrap:wrap;font-size:13px">
-      <div><span class="muted">Ideas</span><br><strong>{{ d.counts.ideas }}</strong></div>
-      <div><span class="muted">Projects</span><br><strong>{{ d.counts.projects }}</strong></div>
-      <div><span class="muted">Leads</span><br><strong>{{ d.counts.leads }}</strong></div>
-    </div>
+    <h2 class="section">Career</h2>
+    <p class="muted" style="font-size:13px">No job-matching feed connected yet — this panel will fill in once one is wired up.</p>
+    <a href="/ui/career" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:600">Open career board →</a>
   </section>
 </div>
 {% endblock %}
