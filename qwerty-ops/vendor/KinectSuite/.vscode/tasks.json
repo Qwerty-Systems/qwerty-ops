@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "name": "Build (x64, Debug)",
+      "command": "dotnet",
+      "type": "shell",
+      "args": ["build", "KinectSuite.sln", "-p:Platform=x64", "-c", "Debug"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}

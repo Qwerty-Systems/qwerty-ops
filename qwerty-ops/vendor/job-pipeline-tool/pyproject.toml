@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jobpipe"
+version = "0.1.0"
+description = "Job application pipeline: search, fit scoring, tailored CVs and cover letters, answer bank, approval gate and follow-ups. Usable from Python, a CLI, or any AI over MCP."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2"]
+docs = ["python-docx>=1.0", "reportlab>=4.0"]
+browser = ["playwright>=1.40"]
+all = ["mcp>=1.2", "python-docx>=1.0", "reportlab>=4.0", "playwright>=1.40"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+jobpipe = "jobpipe.cli:main"
+jobpipe-mcp = "jobpipe.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jobpipe = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

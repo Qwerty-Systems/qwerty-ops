@@ -1,0 +1,101 @@
+<UserControl x:Class="KinectSuite.Modules.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30">
+            <TextBlock Text="Welcome to Kinect Suite" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" Margin="0,6,0,24" TextWrapping="Wrap"
+                       Text="A single toolbox for testing every Kinect for Xbox 360 capability: color/depth streams, skeleton tracking, gestures, mic array, plus a handful of body-controlled games and a fitness tracker. Pick a module from the left, or a tile below."/>
+
+            <TextBlock Text="Testing tools" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+            <WrapPanel>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Dashboard">
+                    <StackPanel><TextBlock Text="🏠" FontSize="26"/><TextBlock Text="Dashboard" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="You're here" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Skeleton">
+                    <StackPanel><TextBlock Text="🦴" FontSize="26"/><TextBlock Text="Skeleton Viewer" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Color/depth/skeleton overlay" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_GestureLab">
+                    <StackPanel><TextBlock Text="✋" FontSize="26"/><TextBlock Text="Gesture Lab" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Tune &amp; test gesture recognition" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Settings">
+                    <StackPanel><TextBlock Text="⚙️" FontSize="26"/><TextBlock Text="Settings" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Tilt motor, tracking mode" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_PointCloud">
+                    <StackPanel><TextBlock Text="🧊" FontSize="26"/><TextBlock Text="Point Cloud" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Orbit-able 3D depth viewer" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Recorder">
+                    <StackPanel><TextBlock Text="⏺️" FontSize="26"/><TextBlock Text="Recorder" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Record &amp; replay sessions" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Voice">
+                    <StackPanel><TextBlock Text="🎙️" FontSize="26"/><TextBlock Text="Voice Control" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Speak commands via mic array" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <TextBlock Text="Robotics &amp; IoT" FontWeight="SemiBold" FontSize="15" Margin="0,20,0,10"/>
+            <WrapPanel>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Integrations">
+                    <StackPanel><TextBlock Text="🔌" FontSize="26"/><TextBlock Text="Integrations" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="ROS, RabbitMQ, MQTT, API, serial" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Robotics">
+                    <StackPanel><TextBlock Text="🤖" FontSize="26"/><TextBlock Text="Robotics Hub" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Lean-to-drive teleop, arm mimicry" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_TvRemote">
+                    <StackPanel><TextBlock Text="📺" FontSize="26"/><TextBlock Text="TV Remote" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Gesture-control your LG webOS TV" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <TextBlock Text="Games" FontWeight="SemiBold" FontSize="15" Margin="0,20,0,10"/>
+            <WrapPanel>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_FruitNinja">
+                    <StackPanel><TextBlock Text="🍉" FontSize="26"/><TextBlock Text="Fruit Ninja" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Slice with your hands" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_FlappyBird">
+                    <StackPanel><TextBlock Text="🐦" FontSize="26"/><TextBlock Text="Flappy Bird" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Jump to flap" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_DangerSurf">
+                    <StackPanel><TextBlock Text="🏃" FontSize="26"/><TextBlock Text="Danger Surf" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Lean, jump, duck endless runner" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_BalloonPop">
+                    <StackPanel><TextBlock Text="🎈" FontSize="26"/><TextBlock Text="Balloon Pop" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Warm-up / kids mode" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_SpaceBlaster">
+                    <StackPanel><TextBlock Text="🚀" FontSize="26"/><TextBlock Text="Space Blaster" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Aim with your hand, push to fire" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_WhackAMole">
+                    <StackPanel><TextBlock Text="🔨" FontSize="26"/><TextBlock Text="Whack-a-Mole" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Fast two-hand reactions" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_SimonSays">
+                    <StackPanel><TextBlock Text="🎵" FontSize="26"/><TextBlock Text="Simon Says" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Full-body gesture memory game" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <TextBlock Text="Fitness" FontWeight="SemiBold" FontSize="15" Margin="0,20,0,10"/>
+            <WrapPanel>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Fitness">
+                    <StackPanel><TextBlock Text="💪" FontSize="26"/><TextBlock Text="Fitness Tracker" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Rep counting, calories, history" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <TextBlock Text="Multiplayer &amp; Progress" FontWeight="SemiBold" FontSize="15" Margin="0,20,0,10"/>
+            <WrapPanel>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Multiplayer">
+                    <StackPanel><TextBlock Text="⚔️" FontSize="26"/><TextBlock Text="Multiplayer Hub" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Solo, 1v1 and Team duels" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Achievements">
+                    <StackPanel><TextBlock Text="🏆" FontSize="26"/><TextBlock Text="Achievements" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="XP, badges, leaderboards" Style="{StaticResource SubHeaderText}"/></StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <TextBlock Text="Developer &amp; Automation" FontWeight="SemiBold" FontSize="15" Margin="0,20,0,10"/>
+            <WrapPanel>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_DataExplorer">
+                    <StackPanel><TextBlock Text="🗄️" FontSize="26"/><TextBlock Text="Data Explorer" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Real SQLite DB - run your own SQL" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource TileButton}" Width="260" Height="120" Margin="0,0,14,14" Click="Tile_Automation">
+                    <StackPanel><TextBlock Text="🔗" FontSize="26"/><TextBlock Text="Automation" FontWeight="SemiBold" Margin="0,8,0,2"/><TextBlock Text="Gesture → webhook / MQTT rules" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/></StackPanel>
+                </Button>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

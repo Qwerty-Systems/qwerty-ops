@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": ".NET Framework Launch (x64)",
+      "type": "clr",
+      "request": "launch",
+      "program": "${workspaceFolder}/KinectSuite/bin/x64/Debug/net48/KinectSuite.exe",
+      "args": "",
+      "cwd": "${workspaceFolder}/KinectSuite",
+      "stopAtEntry": false
+    }
+  ]
+}

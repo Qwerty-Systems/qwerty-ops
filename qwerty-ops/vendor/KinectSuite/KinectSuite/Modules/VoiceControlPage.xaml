@@ -1,0 +1,81 @@
+<UserControl x:Class="KinectSuite.Modules.VoiceControlPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Voice Control" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Text="Map spoken phrases to actions using the Kinect's 4-mic array. Requires the Kinect SDK's Speech Platform components - see docs/SETUP.md if 'Start Listening' reports no recognizer found."/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="20" Margin="0,0,14,0">
+                <StackPanel>
+                    <TextBlock Text="Commands" FontWeight="SemiBold"/>
+                    <ListBox x:Name="CommandsList" Height="220" Margin="0,8,0,10" Background="Transparent" Foreground="{StaticResource TextBrush}"/>
+
+                    <TextBlock Text="Phrase" Style="{StaticResource SubHeaderText}"/>
+                    <TextBox x:Name="PhraseBox" Margin="0,4,0,8"/>
+                    <TextBlock Text="Action" Style="{StaticResource SubHeaderText}"/>
+                    <ComboBox x:Name="ActionTypeCombo" Margin="0,4,0,8">
+                        <ComboBoxItem Content="Navigate to page"/>
+                        <ComboBoxItem Content="TV command"/>
+                        <ComboBoxItem Content="MQTT publish"/>
+                        <ComboBoxItem Content="RabbitMQ publish"/>
+                        <ComboBoxItem Content="Serial command"/>
+                    </ComboBox>
+                    <TextBlock Text="Value (page key / TV cmd / topic:payload / routingKey:payload / serial line)" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap"/>
+                    <TextBox x:Name="ActionValueBox" Margin="0,4,0,10"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Add" Style="{StaticResource NavButton}" Click="Add_Click"/>
+                        <Button Content="Remove selected" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="Remove_Click"/>
+                    </StackPanel>
+
+                    <Separator Margin="0,18,0,14"/>
+                    <Button x:Name="ListenButton" Content="Start Listening" Style="{StaticResource PrimaryButton}" Click="Listen_Click"/>
+                    <TextBlock x:Name="EngineStatus" Style="{StaticResource SubHeaderText}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    <CheckBox x:Name="AutoListenCheck" Content="Start listening when this page opens" Margin="0,10,0,0"
+                              Foreground="{StaticResource TextBrush}" Checked="AutoListen_Changed" Unchecked="AutoListen_Changed"/>
+
+                    <Separator Margin="0,18,0,14"/>
+                    <TextBlock Text="Test without a microphone" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,2,0,6"
+                               Text="Type a phrase and press Enter to push it through exactly the same pipeline as speech - checks your bindings (and the whole action path) on a machine with no mic."/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="TestPhraseBox" Width="200" KeyDown="TestPhraseBox_KeyDown"/>
+                        <Button Content="Dispatch" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="DispatchTest_Click"/>
+                    </StackPanel>
+
+                    <TextBlock Text="Confidence floor (0 - 1)" Style="{StaticResource SubHeaderText}" Margin="0,12,0,0"/>
+                    <TextBox x:Name="ConfidenceBox" Width="80" HorizontalAlignment="Left" LostFocus="ConfidenceBox_LostFocus"/>
+                    <CheckBox x:Name="AiFallbackCheck" Content="Send unmatched phrases to the AI assistant" Margin="0,12,0,0"
+                              Foreground="{StaticResource TextBrush}" Checked="AiFallback_Changed" Unchecked="AiFallback_Changed"/>
+                    <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="Note: this phrase engine only recognises the phrases listed here, so free-form speech cannot reach the assistant through it - the fallback applies to phrases you type into the test box. For real free-form speech turn on the hands-free assistant below."/>
+
+                    <CheckBox x:Name="AssistantModeCheck" Content="Hands-free assistant (wake word + local Whisper, free-form)" Margin="0,14,0,0"
+                              Foreground="{StaticResource TextBrush}" Checked="AssistantMode_Changed" Unchecked="AssistantMode_Changed"/>
+                    <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Text="Always listening, fully local: the microphone is split into sentences, a Whisper server transcribes them, and anything that starts with the wake word (default 'kinect') goes to the AI agent team after your configured phrases get first refusal. Needs a Whisper endpoint - set it up on the AI Agent page. Uses the microphone exclusively, so it pauses the phrase engine above."/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="20">
+                <StackPanel>
+                    <TextBlock Text="Recognition log" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <ListBox x:Name="RecognitionLog" Height="480" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

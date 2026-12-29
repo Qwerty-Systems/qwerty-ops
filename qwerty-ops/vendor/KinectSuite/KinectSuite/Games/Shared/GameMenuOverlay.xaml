@@ -1,0 +1,172 @@
+<UserControl x:Class="KinectSuite.Games.Shared.GameMenuOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent"
+             Focusable="True"
+             Visibility="Collapsed">
+    <!--
+        Shared pre-game menu for every game in the suite: vector artwork, how-to-play,
+        per-game score history, a live "is the sensor working?" test strip, and three ways to
+        drive it (hand cursor + dwell, full-body gestures, keyboard/mouse). See
+        GameMenuOverlay.xaml.cs for the state machine, and GameMenuTheme/GameMenuPresets for
+        the per-game content.
+    -->
+    <Grid x:Name="Frame">
+        <Border x:Name="BackdropBorder">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop x:Name="BackdropStop1" Color="#FF14161C" Offset="0"/>
+                    <GradientStop x:Name="BackdropStop2" Color="#FF242A38" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+
+            <Grid Margin="26">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header: game identity + the "you just played" line -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,18">
+                    <TextBlock x:Name="GlyphText" Text="🎮" FontSize="44" VerticalAlignment="Center"/>
+                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TitleText" Text="Game" FontSize="34" FontWeight="Bold" Foreground="{StaticResource TextBrush}"/>
+                        <TextBlock x:Name="TaglineText" Style="{StaticResource SubHeaderText}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="LastRoundText" Style="{StaticResource SubHeaderText}" Margin="30,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Body: artwork + game info on the left, menu on the right -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <Border x:Name="ArtBorder" CornerRadius="14" ClipToBounds="True" BorderThickness="2">
+                            <Canvas x:Name="ArtCanvas" ClipToBounds="True" SizeChanged="ArtCanvas_SizeChanged"/>
+                        </Border>
+                        <TextBlock x:Name="ScoreSummaryText" Style="{StaticResource SubHeaderText}"
+                                   TextWrapping="Wrap" Margin="2,14,2,0"/>
+                        <Border Background="#22000000" CornerRadius="10" Padding="12,9" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Gesture to practise before you start" FontWeight="SemiBold" FontSize="12"/>
+                                <TextBlock x:Name="GestureHintText" Style="{StaticResource SubHeaderText}"
+                                           TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Grid Grid.Column="2">
+                        <!-- Main menu: one uniform, dwell-able list so the hand cursor, the
+                             gesture shortcuts, the keyboard and the mouse all drive the
+                             same selection model. -->
+                        <Grid x:Name="MainMenuPanel">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <ListBox x:Name="MenuList" Grid.Row="0" Background="Transparent" BorderThickness="0"
+                                     SelectionChanged="MenuList_SelectionChanged"
+                                     MouseMove="MenuList_MouseMove"
+                                     PreviewMouseLeftButtonUp="MenuList_PreviewMouseLeftButtonUp"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="16,12"/>
+                                        <Setter Property="Margin" Value="0,0,0,10"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Card" Background="#26FFFFFF" CornerRadius="12"
+                                                            BorderThickness="2" BorderBrush="Transparent"
+                                                            Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Card" Property="Background" Value="#33FFFFFF"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Card" Property="Background" Value="#40FFFFFF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+
+                            <StackPanel Grid.Row="1" Margin="0,4,0,0">
+                                <TextBlock x:Name="DwellLabel" Style="{StaticResource SubHeaderText}" FontSize="12"/>
+                                <Grid Height="6" Margin="0,4,0,0">
+                                    <Border Background="#22FFFFFF" CornerRadius="3"/>
+                                    <Border x:Name="DwellFill" HorizontalAlignment="Left" CornerRadius="3" Width="0"
+                                            Background="{StaticResource AccentBrush}"/>
+                                </Grid>
+                                <TextBlock x:Name="InputHintText" Style="{StaticResource SubHeaderText}" FontSize="12"
+                                           TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- How to play / stats & history reuse this host; Esc or the Back card
+                             (which is itself dwell-able) returns to the main menu. -->
+                        <Grid x:Name="SubPanelHost" Visibility="Collapsed">
+                            <Border Background="#E6141820" CornerRadius="14" Padding="20">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+                                        <TextBlock x:Name="SubTitleText" Text="" FontSize="24" FontWeight="Bold"/>
+                                        <TextBlock x:Name="SubSubtitleText" Style="{StaticResource SubHeaderText}"
+                                                   Margin="14,8,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button x:Name="SubBackButton" DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}"
+                                            Content="◀ Back to menu" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                            Click="SubBack_Click"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel x:Name="SubContent"/>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+                <!-- Footer: the live "is the sensor actually working?" test strip -->
+                <Border Grid.Row="2" Background="#33000000" CornerRadius="10" Padding="14,10" Margin="0,18,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="SensorDot" Width="11" Height="11" Fill="#FFF2B600" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SensorStatusText" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TrackingStatusText" Style="{StaticResource SubHeaderText}" Margin="18,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="GestureStatusText" Style="{StaticResource SubHeaderText}" Margin="18,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="TroubleshootText" Foreground="#FFFFB4B4" TextWrapping="Wrap"
+                                       FontSize="12" Margin="0,6,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="HandStatusText" Style="{StaticResource SubHeaderText}" FontSize="12"
+                                       HorizontalAlignment="Right"/>
+                            <TextBlock Text="↑ ↓ choose · Enter select · Esc menu · or just use the mouse"
+                                       Style="{StaticResource SubHeaderText}" FontSize="12"
+                                       HorizontalAlignment="Right" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Hand cursors and dwell rings; never hit-tested so clicks reach the menu cards -->
+        <Canvas x:Name="CursorLayer" IsHitTestVisible="False"/>
+    </Grid>
+</UserControl>

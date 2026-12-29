@@ -1,0 +1,380 @@
+<UserControl x:Class="KinectSuite.Modules.AgentPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="AI Agent" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" Margin="0,4,0,10" TextWrapping="Wrap"
+                       Text="A small team of local AI agents that can see through the Kinect, run your PC, look up your scores and remember things - on tiny models that run on your own hardware. Everything below is opt-in; nothing acts until you enable it, and risky actions wait for your approval."/>
+        </StackPanel>
+
+        <!-- Tab strip -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button x:Name="TabChatButton" Content="💬  Chat" Style="{StaticResource PrimaryButton}" Click="TabChat_Click"/>
+            <Button x:Name="TabModelsButton" Content="🧩  Models" Style="{StaticResource NavButton}" Margin="6,0,0,0" Click="TabModels_Click"/>
+            <Button x:Name="TabMemoryButton" Content="📓  Memory" Style="{StaticResource NavButton}" Margin="6,0,0,0" Click="TabMemory_Click"/>
+            <Button x:Name="TabScheduleButton" Content="⏰  Schedule" Style="{StaticResource NavButton}" Margin="6,0,0,0" Click="TabSchedule_Click"/>
+            <Button x:Name="TabSafetyButton" Content="🛡️  Safety" Style="{StaticResource NavButton}" Margin="6,0,0,0" Click="TabSafety_Click"/>
+        </StackPanel>
+
+        <Grid Grid.Row="2">
+
+            <!-- ============================ CHAT ============================ -->
+            <Grid x:Name="ChatPanel">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="140"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <CheckBox x:Name="AgentEnabledCheck" Content="Enable the AI agent" VerticalAlignment="Center"
+                              Foreground="{StaticResource TextBrush}" Checked="AgentEnabled_Changed" Unchecked="AgentEnabled_Changed"/>
+                    <TextBlock Text="Talk to:" VerticalAlignment="Center" Margin="20,0,6,0" Style="{StaticResource SubHeaderText}"/>
+                    <ComboBox x:Name="AgentPickCombo" Width="160"/>
+                    <CheckBox x:Name="SpeakCheck" Content="Speak replies" Margin="20,0,0,0" VerticalAlignment="Center"
+                              Foreground="{StaticResource TextBrush}" Checked="Speak_Changed" Unchecked="Speak_Changed"/>
+                    <Button x:Name="NewChatButton" Content="New chat" Style="{StaticResource NavButton}" Margin="14,0,0,0" Click="NewChat_Click"/>
+                    <Button x:Name="StopButton" Content="Stop" Style="{StaticResource NavButton}" Margin="6,0,0,0" Click="Stop_Click" IsEnabled="False"/>
+                </StackPanel>
+
+                <Border Grid.Row="1" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="12">
+                    <TextBox x:Name="ChatBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" FontSize="14"/>
+                </Border>
+
+                <TextBlock x:Name="LiveText" Grid.Row="2" Margin="4,6,0,6" TextWrapping="Wrap" Style="{StaticResource SubHeaderText}"/>
+
+                <Border Grid.Row="3" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="10">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="What the agents are doing" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <ListBox x:Name="TraceList" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" FontFamily="Consolas" FontSize="12"/>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="4" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="InputBox" Grid.Column="0" FontSize="14" Padding="6" KeyDown="InputBox_KeyDown"/>
+                    <Button x:Name="SendButton" Grid.Column="1" Content="Send" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="Send_Click"/>
+                </Grid>
+
+                <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox x:Name="HandsFreeCheck" Content="Hands-free voice (wake word + local Whisper)" VerticalAlignment="Center"
+                              Foreground="{StaticResource TextBrush}" Checked="HandsFree_Changed" Unchecked="HandsFree_Changed"/>
+                    <TextBlock x:Name="VoiceStatusText" Margin="14,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ============================ MODELS ============================ -->
+            <ScrollViewer x:Name="ModelsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Your hardware and a starting point" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="HardwareText" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="PresetCombo" Width="320"/>
+                                <Button Content="Use this preset" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="ApplyPreset_Click"/>
+                                <Button Content="Download its models" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="InstallPreset_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="PresetHint" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Which model does which job" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                                       Text="A tiny model is always on for routing and health checks; the bigger Brain only wakes for real work. Leave a role empty to fall back (Fast and Coder use the Brain; Vision uses the Brain if it can see)."/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="260"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="Fast (router)" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="FastCombo" Grid.Row="0" Grid.Column="1" IsEditable="True" Margin="0,3"/>
+                                <TextBlock Grid.Row="0" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}" Text="always-on, tiny"/>
+
+                                <TextBlock Grid.Row="1" Text="Brain" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="BrainCombo" Grid.Row="1" Grid.Column="1" IsEditable="True" Margin="0,3"/>
+                                <TextBlock Grid.Row="1" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}" Text="reasoning + tool calling"/>
+
+                                <TextBlock Grid.Row="2" Text="Vision" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="VisionCombo" Grid.Row="2" Grid.Column="1" IsEditable="True" Margin="0,3"/>
+                                <TextBlock Grid.Row="2" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}" Text="camera and screen"/>
+
+                                <TextBlock Grid.Row="3" Text="Coder" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="CoderCombo" Grid.Row="3" Grid.Column="1" IsEditable="True" Margin="0,3"/>
+                                <TextBlock Grid.Row="3" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}" Text="scripts and snippets"/>
+
+                                <TextBlock Grid.Row="4" Text="Embeddings" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="EmbedCombo" Grid.Row="4" Grid.Column="1" IsEditable="True" Margin="0,3"/>
+                                <TextBlock Grid.Row="4" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}" Text="semantic memory search"/>
+
+                                <TextBlock Grid.Row="5" Text="Escalation" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="EscalationCombo" Grid.Row="5" Grid.Column="1" IsEditable="True" Margin="0,3"/>
+                                <TextBlock Grid.Row="5" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}" Text="optional hosted model for hard tasks (off by default)"/>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBlock Text="Escalation URL:" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="EscalationUrlBox" Width="260" Margin="8,0,14,0"/>
+                                <TextBlock Text="Key:" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="EscalationKeyBox" Width="200" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Save roles" Style="{StaticResource PrimaryButton}" Click="SaveRoles_Click"/>
+                                <Button Content="Keep the Fast model loaded" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="WarmFast_Click"/>
+                                <Button Content="Unload everything from RAM" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="UnloadAll_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="RolesStatus" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Lightweight model library" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="OllamaStatus" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                            <ListView x:Name="CatalogList" Height="300" Background="Transparent" Foreground="{StaticResource TextBrush}" SelectionChanged="CatalogList_SelectionChanged">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Model" Width="170" DisplayMemberBinding="{Binding Id}"/>
+                                        <GridViewColumn Header="Size" Width="60" DisplayMemberBinding="{Binding Params}"/>
+                                        <GridViewColumn Header="Can do" Width="170" DisplayMemberBinding="{Binding Kinds}"/>
+                                        <GridViewColumn Header="Disk" Width="60" DisplayMemberBinding="{Binding Disk}"/>
+                                        <GridViewColumn Header="Fit" Width="100" DisplayMemberBinding="{Binding Fit}"/>
+                                        <GridViewColumn Header="Installed" Width="70" DisplayMemberBinding="{Binding Installed}"/>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                            <TextBlock x:Name="CatalogNote" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Download selected" Style="{StaticResource PrimaryButton}" Click="InstallSelected_Click"/>
+                                <Button Content="Delete selected" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="DeleteSelected_Click"/>
+                                <TextBlock Text="Use as:" VerticalAlignment="Center" Margin="18,0,6,0" Style="{StaticResource SubHeaderText}"/>
+                                <ComboBox x:Name="AssignRoleCombo" Width="120"/>
+                                <Button Content="Assign" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="AssignRole_Click"/>
+                                <Button Content="Refresh" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="RefreshCatalog_Click"/>
+                            </StackPanel>
+                            <ProgressBar x:Name="PullBar" Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100"/>
+                            <TextBlock x:Name="PullText" Style="{StaticResource SubHeaderText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Local voice: Whisper (ears) and Piper (mouth)" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                                       Text="Both are optional. Without them the app keeps using the Windows speech engines. scripts/setup-local-ai.ps1 downloads and starts them for you (see docs/LOCAL_AI.md)."/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="Whisper URL:" Width="110" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="WhisperUrlBox" Width="330"/>
+                                <TextBlock Text="Wake word:" Margin="14,0,6,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="WakeWordBox" Width="110"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="piper.exe:" Width="110" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="PiperExeBox" Width="330"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="Piper voice (.onnx):" Width="110" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="PiperModelBox" Width="330"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <Button Content="Save" Style="{StaticResource PrimaryButton}" Click="SaveVoice_Click"/>
+                                <Button Content="Test Whisper" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="TestWhisper_Click"/>
+                                <Button Content="Test voice" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="TestSpeak_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="VoiceSetupStatus" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============================ MEMORY ============================ -->
+            <ScrollViewer x:Name="MemoryPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="What it knows" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="MemoryCountText" Style="{StaticResource SubHeaderText}" Margin="0,4,0,8" TextWrapping="Wrap"/>
+                            <ListBox x:Name="MemoryList" Height="170" Foreground="{StaticResource TextBrush}" Background="Transparent"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBox x:Name="MemoryAddBox" Width="420"/>
+                                <Button Content="Remember" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="MemoryAdd_Click"/>
+                                <Button Content="Forget selected" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="MemoryForget_Click"/>
+                                <Button Content="Open folder" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="OpenMemoryFolder_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="SOUL.md - its personality and standing rules" FontWeight="SemiBold"/>
+                            <TextBox x:Name="SoulBox" Height="130" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
+                            <Button Content="Save SOUL.md" Style="{StaticResource NavButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="SaveSoul_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="USER.md - about you" FontWeight="SemiBold"/>
+                            <TextBox x:Name="UserBox" Height="110" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
+                            <Button Content="Save USER.md" Style="{StaticResource NavButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="SaveUser_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============================ SCHEDULE ============================ -->
+            <ScrollViewer x:Name="SchedulePanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Heartbeat: things it does on its own" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                                       Text="Timed jobs (a morning briefing, an hourly health check by the tiny model) and event jobs (a gesture, someone walking in, a file dropped in a folder). Every job starts switched off. Jobs run unattended, so they can only use actions that don't need approval."/>
+                            <ListBox x:Name="JobList" Height="170" Foreground="{StaticResource TextBrush}" Background="Transparent" SelectionChanged="JobList_SelectionChanged"/>
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="JobNameBox" Grid.Row="0" Grid.Column="1" Margin="0,3"/>
+                                <TextBlock x:Name="JobWhenLabel" Grid.Row="1" Text="When" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="JobWhenBox" Grid.Row="1" Grid.Column="1" Margin="0,3"/>
+                                <TextBlock Grid.Row="2" Text="Agent" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <ComboBox x:Name="JobAgentCombo" Grid.Row="2" Grid.Column="1" Width="160" HorizontalAlignment="Left" Margin="0,3"/>
+                                <TextBlock Grid.Row="3" Text="Prompt" VerticalAlignment="Top" Margin="0,6,0,0" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="JobPromptBox" Grid.Row="3" Grid.Column="1" Height="70" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3"/>
+                                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,4,0,0">
+                                    <CheckBox x:Name="JobEnabledCheck" Content="Enabled" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
+                                    <CheckBox x:Name="JobSpeakCheck" Content="Speak the result" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock x:Name="JobWhenHint" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Save job" Style="{StaticResource PrimaryButton}" Click="SaveJob_Click"/>
+                                <Button Content="Run now" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="RunJob_Click"/>
+                                <Button Content="Delete" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="DeleteJob_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="JobResultText" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Quick reminder" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBox x:Name="QuickWhenBox" Width="170"/>
+                                <TextBox x:Name="QuickPromptBox" Width="330" Margin="8,0,0,0"/>
+                                <Button Content="Add" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="QuickAdd_Click"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource SubHeaderText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="When: 'in 10 minutes', 'every 2 hours', 'daily at 08:00', 'tomorrow at 9:30'. Prompt: what to say or do, e.g. 'Remind me to stretch.'"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <TextBlock Text="Quiet hours (jobs stay silent):" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="QuietHoursBox" Width="110" Margin="8,0,0,0"/>
+                                <Button Content="Save" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="SaveQuiet_Click"/>
+                                <TextBlock Text="e.g. 22:00-07:00" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============================ SAFETY ============================ -->
+            <ScrollViewer x:Name="SafetyPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="How much may it do without asking?" FontWeight="SemiBold"/>
+                            <ComboBox x:Name="AutonomyCombo" Width="200" HorizontalAlignment="Left" Margin="0,8,0,0" SelectionChanged="Autonomy_Changed"/>
+                            <TextBlock x:Name="AutonomyNote" Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <CheckBox x:Name="ControlToolsCheck" Margin="0,12,0,0" Foreground="{StaticResource TextBrush}"
+                                      Content="Allow Windows / Chrome / hardware control tools (the master switch)"/>
+                            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Text="Off = the agent can look and answer but cannot touch your PC, browser, TV or Arduino."/>
+                            <TextBlock Text="Best practice: run an always-on agent on a dedicated, wiped PC, and treat any third-party skill or script as untrusted." Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Behaviour" FontWeight="SemiBold"/>
+                            <CheckBox x:Name="FastIntentsCheck" Margin="0,8,0,0" Foreground="{StaticResource TextBrush}" Content="Run plain commands ('volume up', 'open notepad') without calling a model"/>
+                            <CheckBox x:Name="RouterCheck" Margin="0,4,0,0" Foreground="{StaticResource TextBrush}" Content="Let the tiny Fast model pick the specialist when keywords are unclear"/>
+                            <CheckBox x:Name="CascadeCheck" Margin="0,4,0,0" Foreground="{StaticResource TextBrush}" Content="Escalate to a bigger model when a small one fails"/>
+                            <CheckBox x:Name="MemoryCheck" Margin="0,4,0,0" Foreground="{StaticResource TextBrush}" Content="Use long-term memory (and keep a daily log)"/>
+                            <CheckBox x:Name="ThinkingCheck" Margin="0,4,0,0" Foreground="{StaticResource TextBrush}" Content="Let reasoning models 'think' before answering (much slower)"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="Tool calling:" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <ComboBox x:Name="ToolModeCombo" Width="110" Margin="8,0,16,0"/>
+                                <TextBlock Text="Max steps:" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="MaxStepsBox" Width="44" Margin="8,0,16,0"/>
+                                <TextBlock Text="Approval timeout (s):" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="ApprovalTimeoutBox" Width="44" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="Web allow-list for http_get:" VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                                <TextBox x:Name="WebAllowBox" Width="320" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Text="Empty = the agent cannot browse. Comma-separated hosts, or * for any public site (never your LAN or localhost)."/>
+                            <Button Content="Save" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="SaveSafety_Click"/>
+                            <TextBlock x:Name="SafetyStatus" Style="{StaticResource SubHeaderText}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Token for the MCP server and the agent webhook" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,6"
+                                       Text="Any tool that acts (not just reads) needs 'Authorization: Bearer ...' with this token, so a web page you visit cannot drive your PC through localhost."/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="TokenBox" Width="360" IsReadOnly="True"/>
+                                <Button Content="Copy" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="CopyToken_Click"/>
+                                <Button Content="Regenerate" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="RegenToken_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Audit log (every action, newest first)" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Button Content="Refresh" Style="{StaticResource NavButton}" Margin="14,0,0,0" Click="RefreshAudit_Click"/>
+                            </StackPanel>
+                            <ListBox x:Name="AuditList" Height="200" Margin="0,8,0,0" Foreground="{StaticResource TextBrush}" Background="Transparent" FontFamily="Consolas" FontSize="11"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+        </Grid>
+    </Grid>
+</UserControl>

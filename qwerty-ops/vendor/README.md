@@ -1,26 +1,30 @@
 # vendor/
 
-Third-party or personal tools that `qwerty-ops` can optionally build
-against, dropped in here by you before building the Docker image --
-deliberately **not** checked into this repo (`qwerty-ops/qwerty-ops` is
-public), since each one is your own code, not this project's.
+Source for the two other tools qwerty-ops reads real data from, kept here
+(with your explicit okay to publish them in this public repo) so both
+tools and the integration code that reads them live together, buildable
+from a single checkout.
 
-## job-pipeline-tool (optional, for the Career screen)
+## job-pipeline-tool
 
-`app/jobpipe_client.py` and `/ui/career` read a vendored copy of
-`job-pipeline-tool`'s core `jobpipe` package (it has zero required
-dependencies) to show real pipeline data instead of an honest stub. To
-enable it:
+Core `jobpipe` package (zero required runtime dependencies) -- `src/`,
+`pyproject.toml`, `README.md` only. `seed/` (your personal profile and
+application data) and the unrelated SakaTaka admin-CRUD patches from an
+earlier, mismatched upload are not included.
 
-```bash
-cp -r /path/to/your/job-pipeline-tool vendor/job-pipeline-tool
-# keep only what the Dockerfile needs -- src/, pyproject.toml, README.md
-# are enough; leave out seed/ (it's your personal profile/application
-# data) and anything else you don't want baked into the image.
-```
+Installed into the qwerty-ops image by the Dockerfile. `app/jobpipe_client.py`
+opens whatever `JOBPIPE_HOME` points at (a data directory shared with
+wherever you actually run `jobpipe daily`/`jobpipe weekly` -- its own
+CLI/cron, never driven from qwerty-ops) and reads its status report for
+the Career screen (`/ui/career`). See the main README's "Career, for
+real" entry and `docker-compose.*.yml` for the `JOBPIPE_HOME` volume.
 
-Then set `JOBPIPE_HOME` in `.env` to the same data directory your real
-`jobpipe` CLI/cron jobs write to (see the main README's "Career, for
-real" entry and both `docker-compose.*.yml` files for the volume
-mount). Without `vendor/job-pipeline-tool/pyproject.toml` present, the
-image still builds fine and the Career screen just shows its stub.
+## KinectSuite
+
+The WPF/.NET Kinect-for-Xbox-360 home-lab agent suite -- full source,
+minus its own `bin/`/`obj/`/`.vs` build output (gitignored, see above).
+Not a Python package, so nothing here gets installed into the qwerty-ops
+image; it's reference source plus whatever the Lab screen's real-data
+client (if/when built) talks to over its local HTTP API
+(`docs/INTEGRATIONS.md` -> `GET http://<host>:8787/api/status`, running
+on your own home PC/LAN, not something this container drives).

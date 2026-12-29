@@ -28,7 +28,7 @@ duplicated so they stay current:
 | `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads, approvals, finance (sms_stat bridge), and a chat surface over a home Ollama model. FastAPI + Postgres (SQLite fallback for local dev), a Redis-backed home job queue, a dashboard, and an MCP server. | Built this session, tests passing. |
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
 | `job-pipeline-tool/` (vendored into qwerty-ops, core only) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Wired for real, read-only — see "Career, for real" below. |
-| `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse) and MCP server. | Separate track — bring in once the above is running day to day. Matches the **Lab** screen in the design. |
+| `KinectSuite/` (vendored into qwerty-ops as reference source, `vendor/KinectSuite`) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse), local HTTP API, and MCP server. | Source is in-repo; the **Lab** screen itself is still a stub — see "Both repos, published" below for why. |
 | `sms_stat` (yours, not touched) | Flutter app, Android-only, parses M-Pesa SMS into transaction analytics. | Bridged via its own CSV export — see "Using qwerty-ops day to day". Matches the **Finance** screen in the design. |
 
 ITFlow itself keeps doing what it already does (clients, billing, tickets,
@@ -328,13 +328,30 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
     approve`/`jobpipe reject` CLI rather than adding its own write path.
     Leave `JOBPIPE_HOME` blank and it falls back to an honest stub.
 
-    **Lab** is still the honest stub: KinectSuite is a standalone WPF/.NET
-    desktop app with no HTTP API or shared data store to read from (unlike
-    jobpipe, which is a plain Python package with a local SQLite file).
-    Wiring it for real needs either a small status-push mechanism added on
-    KinectSuite's side (it writing a status file/HTTP call this app could
-    poll) or a decision to stand up something in between — not something
-    to guess at without that design decision being made first.
+12. ~~**Both repos, published**~~ — `job-pipeline-tool` and `KinectSuite`'s
+    real source now both live under `vendor/` in this public repo (see
+    `vendor/README.md`), at your explicit go-ahead — an earlier attempt to
+    push `job-pipeline-tool`'s source here on its own was held back by an
+    automatic safety check over publishing personal tool source to a
+    public repo without having been asked to. `KinectSuite` is reference
+    source only (a .NET/WPF project — nothing here installs it into the
+    Python image); `job-pipeline-tool`'s core package is still the one
+    actually `pip install -e`'d by the Dockerfile.
+
+    **Lab** is still the honest stub, though — reading KinectSuite's
+    source turned up more than I'd guessed at: it does run a small local
+    HTTP API (`docs/INTEGRATIONS.md` → `GET http://localhost:8787/api/status`,
+    unauthenticated, LAN-only by design) and an MCP server, but
+    `/api/status` only reports `{sensorConnected, eventBusRunning}` — not
+    the agent team's own live state (Kin/Hands/Eyes/Ledger/Builder/Pulse),
+    which `Lab.dc.html`'s mock actually shows. Wiring Lab for real means
+    picking one of: show only that thinner, real sensor-status card
+    (honest, but doesn't match the mock); add a small status endpoint to
+    KinectSuite itself that reports per-agent state; or decide how (if at
+    all) a cloud-hosted qwerty-ops should reach a LAN-only API on your home
+    PC (a tunnel, same as Cloudflare does for everything else here) versus
+    this only ever working from the local compose file. Worth a decision
+    before building it, not a guess.
 
 ## Tests
 

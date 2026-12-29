@@ -1,0 +1,71 @@
+<UserControl x:Class="KinectSuite.Games.WhackAMole.WhackAMolePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shared="clr-namespace:KinectSuite.Games.Shared">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+            <TextBlock Text="Whack-a-Mole" Style="{StaticResource HeaderText}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ModeSubtitle" Text="Touch the moles with either hand before they duck back down. 45-second rounds." Style="{StaticResource SubHeaderText}" Margin="20,6,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420"/>
+            <TextBlock x:Name="ScoreText" Text="Score: 0" FontWeight="SemiBold" Margin="30,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="P2ScoreText" Text="" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush2}" Margin="16,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <TextBlock x:Name="TimeText" Text="Time: 45" FontWeight="SemiBold" Margin="20,0,0,0" VerticalAlignment="Center"/>
+            <Button x:Name="ChangeModeButton" Content="Change mode" Style="{StaticResource NavButton}" Margin="24,0,0,0" Click="ChangeMode_Click"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF1E2E14" CornerRadius="10" ClipToBounds="True">
+            <Grid>
+                <Canvas x:Name="GameCanvas" Background="Transparent"/>
+
+                <!-- Mode picker shown before a round starts. -->
+                <Border x:Name="ModeSelectPanel" Background="#DD000000">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480">
+                        <TextBlock Text="Choose how to play" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                        <TextBlock Text="1v1 needs two people in front of this sensor. Team needs a second KinectSuite instance on your network - see docs/MULTIPLAYER.md." Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,20"/>
+
+                        <Button Content="Solo" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Margin="0,0,0,10" Click="StartSolo_Click"/>
+                        <Button Content="1v1 Duel (local, same sensor)" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Margin="0,0,0,10" Click="StartOneVOne_Click"/>
+                        <Button Content="Team 2v2 (online, paired instance)" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Margin="0,0,0,10" Click="ShowTeamSetup_Click"/>
+
+                        <StackPanel x:Name="TeamSetupPanel" Visibility="Collapsed" Margin="0,10,0,0">
+                            <TextBlock Text="Peer's local API URL (Integrations page on their PC)" Style="{StaticResource SubHeaderText}" Margin="0,0,0,6"/>
+                            <TextBox x:Name="PeerUrlBox" Text="http://192.168.1.42:8787" Padding="8" Margin="0,0,0,10"/>
+                            <Button Content="Start Team Match" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Click="StartTeam_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="GameOverPanel" Background="#CC000000" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock x:Name="GameOverTitle" Text="Time's Up!" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="FinalScoreText" FontSize="18" Margin="0,10,0,8" HorizontalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                        <TextBlock x:Name="BadgeUnlockText" FontSize="15" Foreground="{StaticResource AccentBrush2}" Margin="0,0,0,20" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" Visibility="Collapsed"/>
+                        <Button x:Name="CheckPeerButton" Content="Check for Team B's result" Style="{StaticResource NavButton}" HorizontalAlignment="Center" Margin="0,0,0,10" Click="CheckPeer_Click" Visibility="Collapsed"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="Share Score" Style="{StaticResource NavButton}" Margin="0,0,10,0" Click="ShareScore_Click"/>
+                            <Button Content="Play Again" Style="{StaticResource PrimaryButton}" Click="Restart_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="ShareStatusText" Style="{StaticResource SubHeaderText}" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="TrackingLostOverlay" Background="#AA000000" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="⏸" FontSize="46" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TrackingLostText" Text="Step back into the sensor's view" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                        <TextBlock Text="The round clock is paused - nothing lost by stepping out for a moment." Style="{StaticResource SubHeaderText}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Shared pre-game menu: cover art, how-to-play, this game's score history and a
+             live gesture/sensor check. Its "Duel & team modes" card opens the page's own
+             mode panel, and Play starts a solo round. -->
+        <shared:GameMenuOverlay x:Name="Menu" Grid.RowSpan="2" Margin="-24"/>
+    </Grid>
+</UserControl>

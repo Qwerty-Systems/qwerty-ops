@@ -1,4 +1,8 @@
-# Personal/third-party tools dropped in locally before building -- see
-# vendor/README.md. Never committed: this repo is public.
-/vendor/*
-!/vendor/README.md
+# Vendored third-party/personal tools -- see vendor/README.md. Keep the
+# source tracked, but ignore their own build output if anyone ever builds
+# them in place here.
+vendor/job-pipeline-tool/**/__pycache__/
+vendor/job-pipeline-tool/**/*.egg-info/
+vendor/KinectSuite/**/bin/
+vendor/KinectSuite/**/obj/
+vendor/KinectSuite/**/.vs/

@@ -1,0 +1,59 @@
+<UserControl x:Class="KinectSuite.Modules.RecorderPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Session Recorder" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Text="Record skeleton sessions to disk and replay them later - to every connected integration (ROS/RabbitMQ/MQTT/API) identically to a live session. Great for testing without needing to physically repeat movements, or for demoing without hardware attached."/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="20" Margin="0,0,14,0">
+                <StackPanel>
+                    <TextBlock Text="Record" FontWeight="SemiBold"/>
+                    <TextBox x:Name="SessionNameBox" Margin="0,8,0,8" Text="my_session"/>
+                    <Button x:Name="RecordButton" Content="Start Recording" Style="{StaticResource PrimaryButton}" Click="RecordButton_Click"/>
+                    <TextBlock x:Name="RecordStatus" Style="{StaticResource SubHeaderText}" Margin="0,8,0,0"/>
+
+                    <Separator Margin="0,18,0,14"/>
+                    <TextBlock Text="Saved recordings" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ListBox x:Name="RecordingsList" Height="220" Background="Transparent" Foreground="{StaticResource TextBrush}" SelectionChanged="RecordingsList_SelectionChanged"/>
+                    <Button Content="Refresh list" Style="{StaticResource NavButton}" Margin="0,8,0,0" Click="Refresh_Click"/>
+
+                    <Separator Margin="0,18,0,14"/>
+                    <TextBlock Text="Playback" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="LoopCheck" Content="Loop" Foreground="{StaticResource TextBrush}" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="PlayButton" Content="Play" Style="{StaticResource NavButton}" Click="Play_Click"/>
+                        <Button x:Name="StopButton" Content="Stop" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="Stop_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="PlaybackStatus" Style="{StaticResource SubHeaderText}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Preview (recorded / playing skeleton)" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <Border Grid.Row="1" Background="#FF0B0D12" CornerRadius="8">
+                        <Canvas x:Name="PreviewCanvas"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

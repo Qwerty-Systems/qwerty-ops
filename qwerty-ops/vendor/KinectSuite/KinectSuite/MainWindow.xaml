@@ -1,0 +1,99 @@
+<Window x:Class="KinectSuite.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kinect Suite" Height="800" Width="1280"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDarkBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="56"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top status bar -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Background="{StaticResource BgPanelBrush}">
+            <Grid Margin="16,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Kinect Suite" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
+                    <TextBlock Text="Xbox 360 sensor toolkit" Style="{StaticResource SubHeaderText}" Margin="10,2,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="#FF666666" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusText" Text="Searching for sensor..." VerticalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                    <Button x:Name="ReconnectButton" Content="Reconnect" Style="{StaticResource NavButton}" Margin="16,0,0,0" Click="ReconnectButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Sidebar navigation -->
+        <Border Grid.Row="1" Grid.Column="0" Background="{StaticResource BgPanelBrush}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="10,14">
+                    <TextBlock Text="TOOLS" Style="{StaticResource SubHeaderText}" Margin="10,4,0,4"/>
+                    <Button Content="🏠  Dashboard" Style="{StaticResource NavButton}" Click="Nav_Dashboard"/>
+                    <Button Content="🦴  Skeleton Viewer" Style="{StaticResource NavButton}" Click="Nav_Skeleton"/>
+                    <Button Content="✋  Gesture Lab" Style="{StaticResource NavButton}" Click="Nav_GestureLab"/>
+                    <Button Content="🧊  Point Cloud" Style="{StaticResource NavButton}" Click="Nav_PointCloud"/>
+                    <Button Content="⏺️  Recorder" Style="{StaticResource NavButton}" Click="Nav_Recorder"/>
+                    <Button Content="🎙️  Voice Control" Style="{StaticResource NavButton}" Click="Nav_Voice"/>
+                    <Button Content="⚙️  Settings" Style="{StaticResource NavButton}" Click="Nav_Settings"/>
+
+                    <TextBlock Text="ROBOTICS &amp; IOT" Style="{StaticResource SubHeaderText}" Margin="10,18,0,4"/>
+                    <Button Content="🔌  Integrations" Style="{StaticResource NavButton}" Click="Nav_Integrations"/>
+                    <Button Content="🧠  AI Agent" Style="{StaticResource NavButton}" Click="Nav_Agent"/>
+                    <Button Content="🤖  Robotics Hub" Style="{StaticResource NavButton}" Click="Nav_Robotics"/>
+                    <Button Content="📺  TV Remote" Style="{StaticResource NavButton}" Click="Nav_TvRemote"/>
+
+                    <TextBlock Text="GAMES" Style="{StaticResource SubHeaderText}" Margin="10,18,0,4"/>
+                    <Button Content="🍉  Fruit Ninja" Style="{StaticResource NavButton}" Click="Nav_FruitNinja"/>
+                    <Button Content="🐦  Flappy Bird" Style="{StaticResource NavButton}" Click="Nav_FlappyBird"/>
+                    <Button Content="🏃  Danger Surf" Style="{StaticResource NavButton}" Click="Nav_DangerSurf"/>
+                    <Button Content="🎈  Balloon Pop" Style="{StaticResource NavButton}" Click="Nav_BalloonPop"/>
+                    <Button Content="🚀  Space Blaster" Style="{StaticResource NavButton}" Click="Nav_SpaceBlaster"/>
+                    <Button Content="🔨  Whack-a-Mole" Style="{StaticResource NavButton}" Click="Nav_WhackAMole"/>
+                    <Button Content="🎵  Simon Says" Style="{StaticResource NavButton}" Click="Nav_SimonSays"/>
+
+                    <TextBlock Text="MULTIPLAYER &amp; PROGRESS" Style="{StaticResource SubHeaderText}" Margin="10,18,0,4"/>
+                    <Button Content="⚔️  Multiplayer Hub" Style="{StaticResource NavButton}" Click="Nav_Multiplayer"/>
+                    <Button Content="🏆  Achievements" Style="{StaticResource NavButton}" Click="Nav_Achievements"/>
+
+                    <TextBlock Text="DEVELOPER &amp; AUTOMATION" Style="{StaticResource SubHeaderText}" Margin="10,18,0,4"/>
+                    <Button Content="🗄️  Data Explorer" Style="{StaticResource NavButton}" Click="Nav_DataExplorer"/>
+                    <Button Content="🔗  Automation" Style="{StaticResource NavButton}" Click="Nav_Automation"/>
+
+                    <TextBlock Text="FITNESS" Style="{StaticResource SubHeaderText}" Margin="10,18,0,4"/>
+                    <Button Content="💪  Fitness Tracker" Style="{StaticResource NavButton}" Click="Nav_Fitness"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Content -->
+        <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource BgDarkBrush}">
+            <ContentControl x:Name="ContentHost" Margin="0"/>
+        </Border>
+
+        <!-- The AI agent asks before it acts: visible on every page. Answer with the buttons, or with your body
+             (raise your RIGHT hand / push forward = approve, LEFT hand / swipe left = deny). -->
+        <Border x:Name="ApprovalBar" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Top"
+                Background="#FFF2B600" Padding="14,10" Panel.ZIndex="50">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ApprovalText" Foreground="#FF1B1B1B" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Foreground="#FF3A3A3A" FontSize="12" Text="Raise your RIGHT hand (or push forward) to approve - LEFT hand (or swipe left) to deny."/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Approve" Style="{StaticResource PrimaryButton}" Click="ApprovalApprove_Click"/>
+                    <Button Content="Deny" Style="{StaticResource NavButton}" Margin="8,0,0,0" Click="ApprovalDeny_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

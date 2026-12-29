@@ -1,0 +1,36 @@
+<UserControl x:Class="KinectSuite.Games.DangerSurf.DangerSurfPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shared="clr-namespace:KinectSuite.Games.Shared">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+            <TextBlock Text="Danger Surf" Style="{StaticResource HeaderText}" VerticalAlignment="Center"/>
+            <TextBlock Text="Lean left/right to change lane, jump hurdles, duck overhangs." Style="{StaticResource SubHeaderText}" Margin="20,6,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ScoreText" Text="Distance: 0m" FontWeight="SemiBold" Margin="30,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="LivesText" Text="Lives: ❤❤❤" FontWeight="SemiBold" Margin="20,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="TrackingText" Style="{StaticResource SubHeaderText}" Margin="20,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF241E33" CornerRadius="10" ClipToBounds="True">
+            <Grid>
+                <Canvas x:Name="GameCanvas" Background="Transparent"/>
+                <Border x:Name="GameOverPanel" Background="#CC000000" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="Game Over" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="FinalScoreText" FontSize="18" Margin="0,10,0,20" HorizontalAlignment="Center" Style="{StaticResource SubHeaderText}"/>
+                        <Button Content="Play Again" Style="{StaticResource PrimaryButton}" Click="Restart_Click" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Shared pre-game menu: cover art, how-to-play, this game's score history and a
+             live gesture/sensor check. Opened automatically on activation; Esc reopens it. -->
+        <shared:GameMenuOverlay x:Name="Menu" Grid.RowSpan="2" Margin="-24"/>
+    </Grid>
+</UserControl>

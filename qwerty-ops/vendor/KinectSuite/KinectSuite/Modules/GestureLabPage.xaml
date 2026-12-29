@@ -1,0 +1,73 @@
+<UserControl x:Class="KinectSuite.Modules.GestureLabPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Gesture Lab" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Text="Tune gesture-detection thresholds live and watch recognized gestures stream in below. The live readout shows the raw numbers the recognizer works from. Optionally bind any gesture to a keyboard key so it can drive other applications - bindings are saved and restored between sessions."/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="18" Margin="0,0,14,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Thresholds" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                        <TextBlock Text="Swipe min distance (m)" Style="{StaticResource SubHeaderText}"/>
+                        <Slider x:Name="SwipeDistSlider" Minimum="0.1" Maximum="0.6" ValueChanged="Threshold_Changed"/>
+
+                        <TextBlock Text="Jump rise threshold (m)" Style="{StaticResource SubHeaderText}" Margin="0,10,0,0"/>
+                        <Slider x:Name="JumpSlider" Minimum="0.03" Maximum="0.25" ValueChanged="Threshold_Changed"/>
+
+                        <TextBlock Text="Crouch drop threshold (m)" Style="{StaticResource SubHeaderText}" Margin="0,10,0,0"/>
+                        <Slider x:Name="CrouchSlider" Minimum="0.03" Maximum="0.3" ValueChanged="Threshold_Changed"/>
+
+                        <TextBlock Text="Lean threshold (m)" Style="{StaticResource SubHeaderText}" Margin="0,10,0,0"/>
+                        <Slider x:Name="LeanSlider" Minimum="0.05" Maximum="0.3" ValueChanged="Threshold_Changed"/>
+
+                        <TextBlock Text="Push depth threshold (m)" Style="{StaticResource SubHeaderText}" Margin="0,10,0,0"/>
+                        <Slider x:Name="PushSlider" Minimum="0.1" Maximum="0.4" ValueChanged="Threshold_Changed"/>
+
+                        <Button Content="Recalibrate standing baseline" Style="{StaticResource PrimaryButton}" Margin="0,20,0,0" Click="Recalibrate_Click"/>
+                        <Button Content="Restore default thresholds" Style="{StaticResource NavButton}" Margin="0,8,0,0" Click="RestoreDefaults_Click"/>
+
+                        <Separator Margin="0,20,0,10"/>
+                        <TextBlock Text="Gesture -> key bindings" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                        <ContentControl x:Name="BindingsList"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="1" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="18">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="Live signal readout" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,2,0,6"
+                                   Text="Exactly what the recognizer measures. If a gesture doesn't fire, compare these numbers with the thresholds above."/>
+                        <Border Background="#22000000" CornerRadius="6" Padding="10,8">
+                            <TextBlock x:Name="SignalReadout" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextBrush}" Text="Waiting for a tracked player..."/>
+                        </Border>
+                        <TextBlock Text="Recognized gestures (live)" FontWeight="SemiBold" Margin="0,14,0,6"/>
+                    </StackPanel>
+                    <ListBox x:Name="GestureLog" Grid.Row="1" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,56 @@
+<UserControl x:Class="KinectSuite.Modules.AutomationPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Automation" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" Margin="0,4,0,10" TextWrapping="Wrap"
+                       Text="Gesture-triggered rules: when a gesture happens anywhere in the app, fire an HTTP webhook or publish to MQTT - no code needed. This generalizes what the TV Remote and Robotics Hub pages already do one-off into something you can point at anything (Home Assistant, IFTTT/Zapier webhooks, your own script). See docs/DATA_AND_AUTOMATION.md."/>
+
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,16">
+                <Button x:Name="EngineButton" Content="Start Automation" Style="{StaticResource PrimaryButton}" Click="EngineButton_Click"/>
+                <TextBlock x:Name="EngineStatus" Text="Stopped" Style="{StaticResource SubHeaderText}" Margin="16,6,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- New rule form -->
+            <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="18" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="New rule" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="Gesture" Style="{StaticResource SubHeaderText}"/>
+                            <ComboBox x:Name="GestureCombo" Margin="0,4,0,10"/>
+                            <TextBlock Text="Action" Style="{StaticResource SubHeaderText}"/>
+                            <ComboBox x:Name="ActionCombo" Margin="0,4,0,10"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Target (URL or MQTT topic)" Style="{StaticResource SubHeaderText}"/>
+                            <TextBox x:Name="TargetBox" Margin="0,4,0,10" Padding="6" Text="https://"/>
+                            <TextBlock Text="Cooldown (seconds)" Style="{StaticResource SubHeaderText}"/>
+                            <TextBox x:Name="CooldownBox" Margin="0,4,0,10" Padding="6" Text="2"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Payload (JSON, supports {gesture} {side} {trackingId} {timestamp})" Style="{StaticResource SubHeaderText}"/>
+                    <TextBox x:Name="PayloadBox" Margin="0,4,0,10" Padding="6" FontFamily="Consolas"
+                             Text="{}{&quot;gesture&quot;:&quot;{gesture}&quot;,&quot;side&quot;:&quot;{side}&quot;}"/>
+                    <Button Content="Add rule" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="AddRule_Click"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Existing rules -->
+            <TextBlock Text="Rules" FontWeight="SemiBold" Margin="0,4,0,10"/>
+            <ItemsControl x:Name="RulesList" Margin="0,0,0,16"/>
+            <TextBlock x:Name="NoRulesText" Text="No rules yet - add one above." Style="{StaticResource SubHeaderText}" Visibility="Collapsed" Margin="0,0,0,16"/>
+
+            <!-- Activity log -->
+            <TextBlock Text="Recent activity" FontWeight="SemiBold" Margin="0,4,0,10"/>
+            <Border Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="14">
+                <ItemsControl x:Name="LogList"/>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

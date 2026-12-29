@@ -1,0 +1,23 @@
+<UserControl x:Class="KinectSuite.Modules.PointCloudViewerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+            <TextBlock Text="3D Point Cloud Viewer" Style="{StaticResource HeaderText}" VerticalAlignment="Center"/>
+            <TextBlock Text="Drag to orbit, scroll to zoom - real depth-camera geometry, not a simulation." Style="{StaticResource SubHeaderText}" Margin="20,6,0,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Density" Style="{StaticResource SubHeaderText}" Margin="30,0,8,0" VerticalAlignment="Center"/>
+            <Slider x:Name="DensitySlider" Width="140" Minimum="3" Maximum="14" Value="6" VerticalAlignment="Center" ValueChanged="Density_Changed"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF05070A" CornerRadius="10" ClipToBounds="True"
+                MouseLeftButtonDown="Canvas_MouseDown" MouseLeftButtonUp="Canvas_MouseUp"
+                MouseMove="Canvas_MouseMove" MouseWheel="Canvas_MouseWheel">
+            <Canvas x:Name="PointCanvas" Background="Transparent"/>
+        </Border>
+    </Grid>
+</UserControl>

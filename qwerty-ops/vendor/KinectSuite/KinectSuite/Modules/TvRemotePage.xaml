@@ -1,0 +1,68 @@
+<UserControl x:Class="KinectSuite.Modules.TvRemotePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="TV Remote (LG webOS)" Style="{StaticResource HeaderText}"/>
+            <TextBlock Style="{StaticResource SubHeaderText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Text="Point at the TV with your right hand to move the on-screen cursor; push forward to click. Jump = Home, crouch = Back, swipe up/down = volume, swipe left/right = channel. Works with any LG webOS TV on your network (the UA/UB/UH/SK/NANO/OLED lines all run webOS)."/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="20" Margin="0,0,14,0">
+                <StackPanel>
+                    <TextBlock Text="Connection" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource SubHeaderText}" Margin="0,4,0,10" TextWrapping="Wrap"
+                               Text="Find your TV's IP in Settings -> Network -> Wi-Fi/Wired connection on the TV itself."/>
+                    <TextBox x:Name="TvIpBox" Margin="0,0,0,10"/>
+                    <Button x:Name="ConnectButton" Content="Connect &amp; Pair" Style="{StaticResource PrimaryButton}" Click="Connect_Click"/>
+                    <TextBlock x:Name="PairingNote" Foreground="{StaticResource AccentBrush2}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TvStatus" Text="Disconnected" Margin="0,10,0,0" Style="{StaticResource SubHeaderText}"/>
+
+                    <Separator Margin="0,18,0,14"/>
+                    <TextBlock Text="Gesture control" FontWeight="SemiBold"/>
+                    <CheckBox x:Name="GestureControlCheck" Content="Enable gesture remote" Foreground="{StaticResource TextBrush}" Margin="0,8,0,0"/>
+
+                    <Separator Margin="0,18,0,14"/>
+                    <TextBlock Text="Manual controls" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <UniformGrid Columns="3" Rows="2">
+                        <Button Content="Vol -" Style="{StaticResource NavButton}" Margin="2" Click="VolDown_Click"/>
+                        <Button Content="Mute" Style="{StaticResource NavButton}" Margin="2" Click="Mute_Click"/>
+                        <Button Content="Vol +" Style="{StaticResource NavButton}" Margin="2" Click="VolUp_Click"/>
+                        <Button Content="Ch -" Style="{StaticResource NavButton}" Margin="2" Click="ChDown_Click"/>
+                        <Button Content="Home" Style="{StaticResource NavButton}" Margin="2" Click="Home_Click"/>
+                        <Button Content="Ch +" Style="{StaticResource NavButton}" Margin="2" Click="ChUp_Click"/>
+                    </UniformGrid>
+                    <Button Content="Back" Style="{StaticResource NavButton}" Margin="2,8,2,2" Click="Back_Click"/>
+
+                    <TextBlock Text="Quick launch" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                    <UniformGrid Columns="2" Rows="2">
+                        <Button Content="Netflix" Style="{StaticResource NavButton}" Margin="2" Click="LaunchNetflix_Click"/>
+                        <Button Content="YouTube" Style="{StaticResource NavButton}" Margin="2" Click="LaunchYouTube_Click"/>
+                        <Button Content="Prime Video" Style="{StaticResource NavButton}" Margin="2" Click="LaunchPrime_Click"/>
+                        <Button Content="Power Off" Style="{StaticResource NavButton}" Margin="2" Click="PowerOff_Click"/>
+                    </UniformGrid>
+                    <TextBlock Style="{StaticResource SubHeaderText}" Margin="0,10,0,0" TextWrapping="Wrap"
+                               Text="App IDs vary by TV firmware/region - if a quick-launch button doesn't open the right app, see docs/TV_REMOTE.md for how to find your TV's exact app IDs."/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Background="{StaticResource BgPanelBrush}" CornerRadius="10" Padding="20">
+                <StackPanel>
+                    <TextBlock Text="Gesture activity" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <ListBox x:Name="ActivityLog" Height="420" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

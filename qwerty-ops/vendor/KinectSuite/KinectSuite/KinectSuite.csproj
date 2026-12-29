@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Platforms>x86;x64</Platforms>
+    <AssemblyName>KinectSuite</AssemblyName>
+    <RootNamespace>KinectSuite</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Kinect Suite</Product>
+    <Description>An interactive suite of tools, games and a fitness tracker for the Kinect for Xbox 360 sensor.</Description>
+  </PropertyGroup>
+
+  <!--
+    The Kinect for Windows SDK v1.8 installer sets the KINECTSDK10_DIR environment
+    variable and registers Microsoft.Kinect.dll in the GAC. We reference it directly
+    from the SDK install folder so the project builds against whatever version is
+    installed on the dev machine. See docs/SETUP.md.
+  -->
+  <ItemGroup>
+    <Reference Include="Microsoft.Kinect">
+      <HintPath>$(KINECTSDK10_DIR)Assemblies\Microsoft.Kinect.dll</HintPath>
+      <SpecificVersion>False</SpecificVersion>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Speech" />
+    <!-- DPAPI (ProtectedData) for API keys and the local auth token in config.ini (Core/AppConfig). -->
+    <Reference Include="System.Security" />
+    <!-- Screenshot capture for the assistant's windows_screenshot tool (Core/Ai/WindowsControl). -->
+    <Reference Include="System.Drawing" />
+    <!-- HTTP calls for the AI assistant: local Ollama or any OpenAI-compatible gateway (Core/Ai). -->
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <!--
+    Third-party integrations. All three are widely-used, actively maintained NuGet
+    packages; versions are pinned to releases whose API matches the calls used in
+    Core/Networking/RabbitMqPublisher.cs, Core/Networking/MqttPublisher.cs, and
+    Core/Data/Database.cs. If you update any of them, check the changelog for breaking
+    API changes before bumping the version here - see docs/INTEGRATIONS.md and
+    docs/DATA_AND_AUTOMATION.md.
+  -->
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" Version="6.8.1" />
+    <PackageReference Include="MQTTnet" Version="4.3.3.952" />
+    <PackageReference Include="System.Data.SQLite.Core" Version="1.0.118" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="app.manifest">
+      <SubType>Designer</SubType>
+    </None>
+  </ItemGroup>
+
+</Project>

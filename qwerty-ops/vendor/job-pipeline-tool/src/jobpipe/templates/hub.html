@@ -1,0 +1,984 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Job Application Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column. Decisions + deadlines first, then follow-ups and the latest automated run, then the full job list. Each job opens a detail sheet with listing, requirements, fit, CV/letter, form answers and follow-ups. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --sunken: #eaeef2;
+  --fg: #16202b;
+  --muted: #5b6876;
+  --line: #d8dee5;
+  --accent: #2f4fd1;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4e9fb;
+  --warn: #a35b00;
+  --warn-soft: #fff1dc;
+  --good: #1d7a4a;
+  --good-soft: #def3e7;
+  --bad: #b1323a;
+  --bad-soft: #fbe3e4;
+  --violet: #6a3fb8;
+  --violet-soft: #eee6fb;
+  --scrim: rgba(10, 14, 20, 0.45);
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #171e26; --sunken: #1e2731; --fg: #e6ebf1; --muted: #98a5b3; --line: #2b3642;
+    --accent: #8ea2ff; --accent-ink: #0f141a; --accent-soft: #232c4d;
+    --warn: #f0b35c; --warn-soft: #3a2c16; --good: #6fd39c; --good-soft: #17352a;
+    --bad: #f08a90; --bad-soft: #3d1d21; --violet: #c2a6ff; --violet-soft: #2c2342; --scrim: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #171e26; --sunken: #1e2731; --fg: #e6ebf1; --muted: #98a5b3; --line: #2b3642;
+  --accent: #8ea2ff; --accent-ink: #0f141a; --accent-soft: #232c4d;
+  --warn: #f0b35c; --warn-soft: #3a2c16; --good: #6fd39c; --good-soft: #17352a;
+  --bad: #f08a90; --bad-soft: #3d1d21; --violet: #c2a6ff; --violet-soft: #2c2342; --scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); font-weight: 700; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+a { color: var(--accent); }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; }
+header .lede { margin-top: 6px; color: var(--muted); max-width: 62ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 8px; font-weight: 500; font-size: 0.92rem; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.good { background: var(--good-soft); color: var(--good); border-color: transparent; font-weight: 600; }
+.btn.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; font-weight: 600; }
+.btn.small { padding: 4px 10px; font-size: 0.82rem; }
+.btn.danger { color: var(--bad); }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* resources */
+.resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.res { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--fg); min-width: 0; }
+.res:hover { border-color: var(--accent); }
+.res b { font-weight: 600; }
+.res span { font-size: 0.84rem; color: var(--muted); }
+
+/* pipeline */
+.pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.stage { padding: 12px 14px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: -1px; display: grid; gap: 2px; text-align: left; background: none; }
+.stage:hover { background: var(--sunken); }
+.stage[aria-pressed="true"] { background: var(--accent-soft); }
+.stage .n { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+
+.queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.qitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px; border-radius: 10px; background: var(--sunken); align-items: center; }
+.qitem .who { font-weight: 600; overflow-wrap: anywhere; }
+.qitem .meta { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.qitem .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: end; }
+@media (max-width: 520px) { .qitem { grid-template-columns: minmax(0, 1fr); } .qitem .btns { justify-content: start; } }
+.chip { font-family: var(--font-mono); font-size: 0.78rem; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.chip.late { background: var(--bad-soft); color: var(--bad); }
+.chip.today { background: var(--warn-soft); color: var(--warn); }
+.chip.soon { background: var(--accent-soft); color: var(--accent); }
+.chip.plain { background: var(--sunken); color: var(--muted); }
+.empty { padding: 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+
+.run { display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: var(--sunken); }
+.run p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.routine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.routine label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; cursor: pointer; }
+.routine input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.routine .done span { color: var(--muted); text-decoration: line-through; }
+.routine small { display: block; color: var(--muted); font-size: 0.82rem; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar input[type="search"] { flex: 1 1 220px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.toolbar select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; min-width: 900px; font-size: 0.9rem; }
+th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--sunken); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+td.role { font-weight: 600; }
+td .sub { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+.tag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 1px 6px; border-radius: 4px; background: var(--warn-soft); color: var(--warn); margin-left: 6px; font-weight: 600; vertical-align: 1px; }
+.tag.auto { background: var(--violet-soft); color: var(--violet); }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+select.status { border: 0; border-radius: 999px; padding: 3px 10px; font-size: 0.82rem; font-weight: 600; }
+.fit { display: inline-flex; align-items: center; gap: 6px; }
+.fitbar { width: 48px; height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
+.fitbar i { display: block; height: 100%; background: var(--accent); }
+
+.s-Saved { background: var(--sunken); color: var(--muted); }
+.s-Ready { background: var(--good-soft); color: var(--good); }
+.s-Applied { background: var(--accent-soft); color: var(--accent); }
+.s-Screening { background: var(--violet-soft); color: var(--violet); }
+.s-Interview { background: var(--warn-soft); color: var(--warn); }
+.s-Offer { background: var(--good-soft); color: var(--good); }
+.s-Rejected { background: var(--bad-soft); color: var(--bad); }
+.s-Skipped, .s-Withdrawn, .s-Ghosted { background: var(--sunken); color: var(--muted); }
+.a-pending { background: var(--warn-soft); color: var(--warn); }
+.a-approved { background: var(--good-soft); color: var(--good); }
+.a-rejected { background: var(--bad-soft); color: var(--bad); }
+
+/* answer bank */
+.answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ans { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: var(--sunken); min-width: 0; }
+.ans .q { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.ans .a { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ans .tools { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+
+/* detail sheet */
+.overlay { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 20; }
+.sheet { width: min(860px, 100%); max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; align-content: start; }
+.sheet-head { display: grid; gap: 8px; }
+.sheet-head .top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.88rem; color: var(--muted); }
+.facts b { color: var(--fg); font-weight: 500; }
+.decision { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; border-radius: 10px; background: var(--sunken); }
+.decision .grow { flex: 1 1 200px; min-width: 0; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { border: 0; background: none; padding: 8px 12px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.pane { display: grid; gap: 14px; min-width: 0; }
+.block { display: grid; gap: 6px; min-width: 0; }
+.prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.reqs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+.met { border: 0; border-radius: 6px; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; min-width: 64px; }
+.met.yes { background: var(--good-soft); color: var(--good); }
+.met.partial { background: var(--warn-soft); color: var(--warn); }
+.met.no { background: var(--bad-soft); color: var(--bad); }
+.met.unknown { background: var(--sunken); color: var(--muted); }
+.doclinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.textbox { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border-radius: 10px; background: var(--sunken); max-height: 360px; overflow-y: auto; font-size: 0.92rem; }
+.qa { display: grid; gap: 10px; }
+.qarow { display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: var(--sunken); }
+.qarow textarea, .qarow input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.qarow textarea { min-height: 70px; resize: vertical; }
+.qarow .rowtools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: end; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.log li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; }
+.addrow { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px; }
+@media (max-width: 560px) { .addrow { grid-template-columns: 1fr; } }
+.addrow input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-width: 0; }
+
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fields .full { grid-column: 1 / -1; }
+@media (max-width: 560px) { .fields { grid-template-columns: 1fr; } }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field input, .field select, .field textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; }
+.field textarea { min-height: 84px; resize: vertical; }
+.field small { color: var(--muted); font-size: 0.8rem; }
+.foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+.status-line { font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
+.status-line.err { color: var(--bad); }
+.confirm { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) { .qitem, tr td { transition: background 0.15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="label">__JOBPIPE_NAME__ · job search</div>
+      <h1>Job application hub</h1>
+      <p class="lede">Every role found or applied for, with its listing, requirements, fit, tailored CV and cover letter, form answers and follow-ups. Nothing is submitted until you approve it here. Running locally from jobpipe; changes save to your own database.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="exportBtn" type="button" hidden>Export CSV</button>
+      <button class="btn" id="pasteBtn" type="button">Paste listing</button>
+      <button class="btn" id="searchBtn" type="button">Run daily search</button>
+      <button class="btn" id="weeklyBtn" type="button">Monday routine</button>
+      <button class="btn primary" id="addBtn" type="button">Add job</button>
+    </div>
+  </header>
+
+  <nav class="resources" aria-label="Your documents">
+    <a class="res" href="https://claude.ai/artifact/PJXNGnoPHQTTRivRDiNZUL" target="_blank" rel="noopener"><b>Master profile</b><span>Roles, stack, achievements: the source for every CV</span></a>
+    <a class="res" href="https://claude.ai/artifact/Qsaiz6PpQcxAucoFCdmygs" target="_blank" rel="noopener"><b>CV and cover letter kit</b><span>Base CV, letter templates, tailored versions</span></a>
+    <a class="res" href="https://claude.ai/artifact/ALB6Knz9CPuikR35KgtaWf" target="_blank" rel="noopener"><b>Job shortlist</b><span>Ranked roles from the first search, 22 Oct</span></a>
+    <a class="res" href="#answers"><b>Answer bank</b><span id="bankCount">Reusable answers for application forms</span></a>
+  </nav>
+
+  <section aria-label="Pipeline"><div class="pipeline" id="pipeline"></div></section>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="decideH">
+      <div class="panel-head"><h2 id="decideH">Needs your decision</h2><span class="muted" id="decideCount"></span></div>
+      <ul class="queue" id="decide"></ul>
+    </section>
+    <section class="panel" aria-labelledby="deadH">
+      <div class="panel-head"><h2 id="deadH">Closing soon</h2><span class="muted" id="deadCount"></span></div>
+      <ul class="queue" id="deadlines"></ul>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="chaseH">
+      <div class="panel-head"><h2 id="chaseH">Follow up now</h2><span class="muted" id="chaseCount"></span></div>
+      <ul class="queue" id="queue"></ul>
+    </section>
+    <section class="panel" aria-labelledby="runH">
+      <div class="panel-head"><h2 id="runH">Latest automated search</h2><span class="label mono" id="runDate"></span></div>
+      <div id="runBox"></div>
+      <details>
+        <summary class="label" style="cursor:pointer">Monday routine · <span id="weekLabel"></span></summary>
+        <ul class="routine" id="routine" style="margin-top:10px"></ul>
+      </details>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="logH">
+    <div class="panel-head"><h2 id="logH">All jobs</h2><span class="muted" id="logCount"></span></div>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search role, company, requirements, notes" aria-label="Search jobs">
+      <select id="statusFilter" aria-label="Filter by status"></select>
+      <select id="sortBy" aria-label="Sort">
+        <option value="fit">Sort: best fit</option>
+        <option value="deadline">Sort: deadline</option>
+        <option value="followUp">Sort: next follow-up</option>
+        <option value="added">Sort: newest added</option>
+        <option value="company">Sort: company A–Z</option>
+      </select>
+      <button class="btn small" id="clearExamples" type="button" hidden>Remove example rows</button>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Job</th><th>Company</th><th>Fit</th><th>Deadline</th><th>Status</th><th>Approval</th><th>Docs</th><th>Follow up</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="status-line" id="saveLine"></div>
+  </section>
+
+  <section class="panel" id="answers" aria-labelledby="ansH">
+    <div class="panel-head"><h2 id="ansH">Answer bank</h2><button class="btn small" id="addAns" type="button">Add answer</button></div>
+    <p class="muted">Answers to questions that come up on most forms, drawn from your profile. Copy them into a form, or into a job's own answers.</p>
+    <div class="toolbar"><input type="search" id="ansSearch" placeholder="Search questions and answers" aria-label="Search answer bank"></div>
+    <div id="ansEditor" hidden></div>
+    <ul class="answers" id="ansList"></ul>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+</div>
+
+<script>
+(function () {
+  const STATUSES = ["Saved", "Ready", "Applied", "Screening", "Interview", "Offer", "Rejected", "Skipped", "Withdrawn", "Ghosted"];
+  const ACTIVE = new Set(["Applied", "Screening", "Interview", "Offer"]);
+  const PRE = new Set(["Saved", "Ready"]);
+  const DOT = { Saved: "var(--muted)", Ready: "var(--good)", Applied: "var(--accent)", Screening: "var(--violet)", Interview: "var(--warn)", Offer: "var(--good)", Rejected: "var(--bad)", Skipped: "var(--muted)", Withdrawn: "var(--muted)", Ghosted: "var(--muted)" };
+  const SOURCES = ["LinkedIn", "BrighterMonday", "Fuzu", "Indeed", "Wellfound", "Remote OK", "We Work Remotely", "Remote4Africa", "Startup.jobs", "Himalayas", "ReliefWeb", "UN / NGO board", "Company site", "Referral", "Other"];
+  const MET = ["unknown", "yes", "partial", "no"];
+  const MET_LABEL = { unknown: "Check", yes: "Have it", partial: "Partly", no: "Gap" };
+  const ROUTINE = [
+    { id: "decide", text: "Approve or skip everything in Needs your decision", hint: "Approved roles get submitted; skipped ones leave the list." },
+    { id: "chase", text: "Chase everything in Follow up now", hint: "Send a short check-in, log it, then press +7 days." },
+    { id: "inbox", text: "Update statuses from email and LinkedIn messages", hint: "Screening calls, interview invites, rejections." },
+    { id: "ghost", text: "Mark roles silent for 21+ days as Ghosted", hint: "They drop out of the queue so it stays short." }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  let apps = [], answers = [], runs = [];
+  let db = null, canWrite = true;
+  let filterStatus = "All";
+  let openId = null, openTab = "overview", creating = false;
+  let routineState = {}, routineRef = null;
+  let ansEditing = null;
+
+  // ---------- helpers ----------
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const today = () => iso(new Date());
+  function addDays(s, n) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return iso(d); }
+  function daysBetween(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000); }
+  function monday() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
+  function fmt(s) { if (!s) return ""; const d = new Date(String(s).slice(0, 10) + "T00:00:00"); return isNaN(d) ? String(s) : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const k in attrs || {}) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+    return n;
+  }
+  function safeUrl(u) { try { const x = new URL(u); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : null; } catch (e) { return null; } }
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function setLine(id, msg, err) { const n = $(id); if (!n) return; n.textContent = msg || ""; n.classList.toggle("err", !!err); }
+  const isStale = (a) => a.status === "Applied" && a.dateApplied && daysBetween(a.dateApplied, today()) >= 21;
+  const arr = (v) => Array.isArray(v) ? v : [];
+  function reqList(a) {
+    const r = a.requirements;
+    if (Array.isArray(r)) return r.map(x => typeof x === "string" ? { text: x, met: "unknown" } : { text: String(x.text || ""), met: MET.includes(x.met) ? x.met : "unknown" }).filter(x => x.text);
+    if (typeof r === "string") return r.split(/\n+/).map(t => t.trim()).filter(Boolean).map(text => ({ text, met: "unknown" }));
+    return [];
+  }
+  function docsOf(a) {
+    const out = [];
+    if (safeUrl(a.cvUrl)) out.push({ label: "Tailored CV", url: a.cvUrl });
+    if (safeUrl(a.coverUrl)) out.push({ label: "Cover letter", url: a.coverUrl });
+    arr(a.docs).forEach(d => { if (d && safeUrl(d.url)) out.push({ label: d.label || hostOf(d.url), url: d.url }); });
+    return out;
+  }
+  const hasDocs = (a) => docsOf(a).length > 0 || !!a.cvText || !!a.coverText;
+  const needsDecision = (a) => a.approval === "pending" || (a.status === "Ready" && !a.approval);
+  async function copy(text, btn) {
+    const done = () => { const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => { btn.textContent = t; }, 1200); };
+    try { await navigator.clipboard.writeText(text); done(); }
+    catch (e) {
+      const ta = el("textarea", { style: "position:fixed;left:-9999px" }); ta.value = text; document.body.append(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e2) { btn.textContent = "Select and copy"; }
+      ta.remove();
+    }
+  }
+  function fitCell(a) {
+    const n = Number(a.fitScore);
+    if (!a.fitScore && a.fitScore !== 0 || isNaN(n)) return el("span", { class: "muted", text: "—" });
+    const v = Math.max(0, Math.min(100, n));
+    return el("span", { class: "fit" }, el("span", { class: "fitbar", "aria-hidden": "true" }, el("i", { style: "width:" + v + "%" })), el("span", { class: "mono", text: String(Math.round(v)) }));
+  }
+  function deadlineChip(a) {
+    if (!a.deadline) return null;
+    const d = daysBetween(today(), a.deadline);
+    const cls = d < 0 ? "plain" : d <= 3 ? "late" : d <= 7 ? "today" : "soon";
+    return el("span", { class: "chip " + cls, text: d < 0 ? "closed " + fmt(a.deadline) : d === 0 ? "closes today" : fmt(a.deadline) + " · " + d + "d" });
+  }
+  function approvalPill(a) {
+    if (!a.approval) return el("span", { class: "muted", text: "—" });
+    const t = { pending: "Waiting on you", approved: "Approved", rejected: "Skipped" }[a.approval] || a.approval;
+    return el("span", { class: "pill a-" + a.approval, text: t });
+  }
+
+  // ---------- writes ----------
+  async function write(fn, okMsg, lineId) {
+    lineId = lineId || "saveLine";
+    if (!db) { setLine(lineId, "Saving is unavailable in this view.", true); return false; }
+    try { await fn(); setLine(lineId, okMsg || "Saved."); if (lineId !== "saveLine") setLine("saveLine", okMsg || "Saved."); return true; }
+    catch (e) {
+      if (e && (e.code === "invalid_argument" || e.code === "permission_denied")) { canWrite = false; render(); setLine(lineId, "You have view-only access, so changes are not saved.", true); }
+      else if (e && e.code === "quota_exceeded") setLine(lineId, "The hub is full. Remove old jobs to add more.", true);
+      else setLine(lineId, "Could not save. Check your connection and try again.", true);
+      return false;
+    }
+  }
+  const now = () => new Date().toISOString();
+  function patchApp(a, patch, msg, lineId) { return write(() => db.doc("applications/" + a.id).update({ ...patch, updatedAt: now() }), msg, lineId); }
+  function snooze(a, n) {
+    const from = a.followUp && a.followUp > today() ? a.followUp : today();
+    const next = addDays(from, n);
+    patchApp(a, { followUp: next }, a.company + ": next follow-up " + fmt(next) + ".");
+  }
+  function changeStatus(a, s, lineId) {
+    const patch = { status: s };
+    if (s === "Applied" && !a.dateApplied) patch.dateApplied = today();
+    if (s === "Applied" && !a.followUp) patch.followUp = addDays(patch.dateApplied || a.dateApplied, 7);
+    return patchApp(a, patch, a.company + " moved to " + s + ".", lineId);
+  }
+  function decide(a, yes, lineId) {
+    const patch = yes
+      ? { approval: "approved", decidedAt: now(), status: a.status === "Saved" ? "Ready" : a.status }
+      : { approval: "rejected", decidedAt: now(), status: PRE.has(a.status) ? "Skipped" : a.status };
+    return patchApp(a, patch, yes ? a.company + " approved for submission." : a.company + " skipped.", lineId);
+  }
+  function requestApproval(a, lineId) { return patchApp(a, { approval: "pending" }, a.company + " is waiting on your decision.", lineId); }
+
+  // ---------- dashboard ----------
+  function renderPipeline() {
+    const box = $("pipeline"); box.textContent = "";
+    const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
+    apps.forEach(a => { counts[a.status]++; });
+    box.append(el("button", { class: "stage", type: "button", "aria-pressed": String(filterStatus === "All"), onclick: () => { filterStatus = "All"; render(); } },
+      el("span", { class: "label", text: "All" }), el("span", { class: "n", text: String(apps.length) })));
+    STATUSES.forEach(s => box.append(el("button", { class: "stage", type: "button", "aria-pressed": String(filterStatus === s), onclick: () => { filterStatus = filterStatus === s ? "All" : s; render(); } },
+      el("span", { class: "label" }, el("span", { class: "dot", style: "background:" + DOT[s] }), s), el("span", { class: "n", text: String(counts[s]) }))));
+  }
+
+  function qItem(a, meta, buttons) {
+    return el("li", { class: "qitem" },
+      el("div", {}, el("div", { class: "who", text: a.role + " · " + a.company }), el("div", { class: "meta" }, meta)),
+      el("div", { class: "btns" }, buttons));
+  }
+
+  function renderDecide() {
+    const list = apps.filter(needsDecision).sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"));
+    const q = $("decide"); q.textContent = "";
+    $("decideCount").textContent = list.length ? list.length + " waiting" : "";
+    if (!list.length) { q.append(el("li", { class: "empty", text: "Nothing to approve. Roles with a tailored CV and letter land here before anything is submitted." })); return; }
+    list.forEach(a => q.append(qItem(a,
+      [deadlineChip(a), " ", hasDocs(a) ? "CV and letter ready" : "Drafts not attached yet", a.fitScore ? " · fit " + a.fitScore : ""],
+      [el("button", { class: "btn small good", type: "button", disabled: !canWrite, onclick: () => decide(a, true), text: "Approve" }),
+       el("button", { class: "btn small bad", type: "button", disabled: !canWrite, onclick: () => decide(a, false), text: "Skip" }),
+       el("button", { class: "btn small", type: "button", onclick: () => openSheet(a.id, "overview"), text: "Review" })])));
+  }
+
+  function renderDeadlines() {
+    const t = today();
+    const list = apps.filter(a => PRE.has(a.status) && a.deadline && a.deadline >= t && daysBetween(t, a.deadline) <= 21)
+      .sort((a, b) => a.deadline.localeCompare(b.deadline));
+    const q = $("deadlines"); q.textContent = "";
+    $("deadCount").textContent = list.length ? list.length + " in 3 weeks" : "";
+    if (!list.length) { q.append(el("li", { class: "empty", text: "No saved roles close in the next three weeks." })); return; }
+    list.forEach(a => q.append(qItem(a, [deadlineChip(a), " ", a.status, a.approval === "approved" ? " · approved" : ""],
+      [el("button", { class: "btn small", type: "button", onclick: () => openSheet(a.id, "overview"), text: "Open" })])));
+  }
+
+  function renderQueue() {
+    const t = today();
+    const due = apps.filter(a => ACTIVE.has(a.status) && a.followUp && a.followUp <= t).sort((a, b) => a.followUp.localeCompare(b.followUp));
+    const q = $("queue"); q.textContent = "";
+    $("chaseCount").textContent = due.length ? due.length + " due" : "";
+    if (!due.length) {
+      const soon = apps.filter(a => ACTIVE.has(a.status) && a.followUp && a.followUp > t).sort((a, b) => a.followUp.localeCompare(b.followUp))[0];
+      q.append(el("li", { class: "empty", text: "Nobody to chase today." + (soon ? " Next: " + soon.company + " on " + fmt(soon.followUp) + "." : " Applied roles show up here 7 days after you apply.") }));
+      return;
+    }
+    due.forEach(a => {
+      const late = daysBetween(a.followUp, t);
+      q.append(qItem(a, [el("span", { class: "chip " + (late > 0 ? "late" : "today"), text: late > 0 ? late + "d overdue" : "today" }), " " + (a.contact ? "Contact: " + a.contact : "No contact saved") + " · " + a.status],
+        [el("button", { class: "btn small", type: "button", disabled: !canWrite, onclick: () => snooze(a, 7), text: "+7 days" }),
+         el("button", { class: "btn small", type: "button", onclick: () => openSheet(a.id, "follow"), text: "Log" })]));
+    });
+  }
+
+  function renderRun() {
+    const box = $("runBox"); box.textContent = "";
+    const r = runs.slice().sort((a, b) => String(b.date || b.createdAt || "").localeCompare(String(a.date || a.createdAt || "")))[0];
+    if (!r) { $("runDate").textContent = ""; box.append(el("div", { class: "empty", text: "No automated search has run yet. Once the daily search is on, each run's summary and new roles appear here." })); return; }
+    $("runDate").textContent = fmt(r.date || r.createdAt);
+    const added = arr(r.added).map(id => apps.find(a => a.id === id)).filter(Boolean);
+    box.append(el("div", { class: "run" },
+      el("p", { text: r.summary || "Run finished." }),
+      r.searched ? el("p", { class: "muted", text: "Searched: " + (Array.isArray(r.searched) ? r.searched.join(", ") : r.searched) }) : null,
+      added.length ? el("div", { class: "doclinks" }, added.map(a => el("button", { class: "btn small", type: "button", onclick: () => openSheet(a.id, "overview"), text: a.company + " · " + a.role }))) : null));
+  }
+
+  function renderRoutine() {
+    $("weekLabel").textContent = "week of " + fmt(monday());
+    const ul = $("routine"); ul.textContent = "";
+    ROUTINE.forEach(r => {
+      const done = !!routineState[r.id];
+      const cb = el("input", { type: "checkbox", id: "rt-" + r.id });
+      cb.checked = done; cb.disabled = !canWrite || !db;
+      cb.addEventListener("change", () => toggleRoutine(r.id, cb.checked));
+      ul.append(el("li", { class: done ? "done" : "" }, el("label", { for: "rt-" + r.id }, cb, el("span", {}, r.text, el("small", { text: r.hint })))));
+    });
+  }
+  async function toggleRoutine(id, val) {
+    routineState = { ...routineState, [id]: val };
+    renderRoutine();
+    await write(() => routineRef.set({ weekOf: monday(), items: routineState }), "Routine updated.");
+  }
+
+  function renderTable() {
+    const q = $("search").value.trim().toLowerCase();
+    const sort = $("sortBy").value;
+    let list = apps.filter(a => filterStatus === "All" || a.status === filterStatus);
+    if (q) list = list.filter(a => [a.role, a.company, a.contact, a.notes, a.source, a.location, a.fitNotes, a.gaps, a.listing, reqList(a).map(r => r.text).join(" ")].join(" ").toLowerCase().includes(q));
+    list.sort((a, b) => {
+      if (sort === "company") return (a.company || "").localeCompare(b.company || "");
+      if (sort === "added") return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+      if (sort === "deadline") return (a.deadline || "9999").localeCompare(b.deadline || "9999");
+      if (sort === "followUp") return (a.followUp || "9999").localeCompare(b.followUp || "9999");
+      return (Number(b.fitScore) || -1) - (Number(a.fitScore) || -1);
+    });
+    const tb = $("rows"); tb.textContent = "";
+    $("logCount").textContent = list.length + (list.length === 1 ? " job" : " jobs") + (filterStatus !== "All" ? " · " + filterStatus : "");
+    $("statusFilter").value = filterStatus;
+    $("clearExamples").hidden = !canWrite || !apps.some(a => a.example);
+    if (!list.length) {
+      tb.append(el("tr", {}, el("td", { colspan: "8" }, el("div", { class: "empty", text: apps.length ? "No jobs match this filter." : (db ? "No jobs yet. Press Add job to log your first one." : "Loading your jobs…") }))));
+      return;
+    }
+    const t = today();
+    list.forEach(a => {
+      const sel = el("select", { class: "status s-" + a.status, "aria-label": "Status for " + a.role, onclick: (e) => e.stopPropagation() });
+      STATUSES.forEach(s => sel.append(el("option", { value: s, text: s })));
+      sel.value = a.status; sel.disabled = !canWrite;
+      sel.addEventListener("change", () => changeStatus(a, sel.value));
+      const fu = a.followUp ? el("span", { class: "mono" + (ACTIVE.has(a.status) && a.followUp <= t ? " chip " + (a.followUp < t ? "late" : "today") : ""), text: fmt(a.followUp) }) : el("span", { class: "muted", text: "—" });
+      const docs = docsOf(a);
+      const tr = el("tr", { tabindex: "0", onclick: () => openSheet(a.id, "overview"), onkeydown: (e) => { if (e.key === "Enter" && e.target === tr) openSheet(a.id, "overview"); } },
+        el("td", { class: "role" }, a.role, a.example ? el("span", { class: "tag", text: "Example" }) : null, a.addedBy === "automation" ? el("span", { class: "tag auto", text: "Auto" }) : null,
+          el("span", { class: "sub", text: [a.location, a.source].filter(Boolean).join(" · ") })),
+        el("td", { text: a.company }),
+        el("td", {}, fitCell(a)),
+        el("td", {}, deadlineChip(a) || el("span", { class: "muted", text: "—" })),
+        el("td", {}, sel),
+        el("td", {}, approvalPill(a)),
+        el("td", {}, docs.length || a.cvText || a.coverText ? el("span", { text: (docs.length || 0) + (a.cvText || a.coverText ? " + text" : "") }) : el("span", { class: "muted", text: "—" })),
+        el("td", {}, fu));
+      tb.append(tr);
+    });
+  }
+
+  function render() {
+    renderPipeline(); renderDecide(); renderDeadlines(); renderQueue(); renderRun(); renderRoutine(); renderTable(); renderAnswers();
+    $("addBtn").disabled = !canWrite;
+    $("addAns").disabled = !canWrite;
+    if (!$("overlay").hidden && !creating) {
+      const ae = document.activeElement;
+      const typing = ae && $("sheet").contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+      if (!typing && openTab !== "edit") renderSheet();
+    }
+  }
+
+  // ---------- answer bank ----------
+  function renderAnswers() {
+    $("bankCount").textContent = answers.length ? answers.length + " saved answers for application forms" : "Reusable answers for application forms";
+    const q = $("ansSearch").value.trim().toLowerCase();
+    const list = answers.filter(a => !q || (a.question + " " + a.answer + " " + (a.tags || "")).toLowerCase().includes(q))
+      .sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.question).localeCompare(String(b.question)));
+    const ul = $("ansList"); ul.textContent = "";
+    if (!list.length) { ul.append(el("li", { class: "empty", text: answers.length ? "No answers match." : "No saved answers yet. Press Add answer to save one." })); return; }
+    list.forEach(a => {
+      const cp = el("button", { class: "btn small", type: "button", text: "Copy" });
+      cp.addEventListener("click", () => copy(a.answer || "", cp));
+      ul.append(el("li", { class: "ans" },
+        el("div", { class: "q" }, el("span", { text: a.question }), el("span", { class: "tools" }, cp,
+          canWrite ? el("button", { class: "btn small", type: "button", onclick: () => editAnswer(a), text: "Edit" }) : null)),
+        el("div", { class: "a", text: a.answer || "" })));
+    });
+  }
+  function editAnswer(a) {
+    ansEditing = a ? a.id : "new";
+    const box = $("ansEditor"); box.hidden = false; box.textContent = "";
+    const qi = el("input", { id: "ans-q", placeholder: "Question, e.g. Notice period" }); qi.value = a ? a.question : "";
+    const ai = el("textarea", { id: "ans-a", placeholder: "Answer to paste" }); ai.value = a ? a.answer || "" : "";
+    const ti = el("input", { id: "ans-t", placeholder: "Tags, e.g. salary, logistics" }); ti.value = a ? a.tags || "" : "";
+    const line = el("div", { class: "status-line", id: "ansLine" });
+    const tools = el("div", { class: "rowtools" });
+    if (a) tools.append(el("button", { class: "btn small danger", type: "button", text: "Delete", onclick: async () => { if (await write(() => db.doc("answers/" + a.id).delete(), "Answer deleted.", "ansLine")) closeAns(); } }));
+    tools.append(el("button", { class: "btn small", type: "button", text: "Cancel", onclick: closeAns }),
+      el("button", { class: "btn small primary", type: "button", text: "Save answer", onclick: async () => {
+        const data = { question: qi.value.trim(), answer: ai.value.trim(), tags: ti.value.trim(), updatedAt: now() };
+        if (!data.question) { setLine("ansLine", "Add the question first.", true); return; }
+        const ref = a ? db.doc("answers/" + a.id) : db.collection("answers").doc();
+        if (a) data.order = a.order ?? 99;
+        if (await write(() => a ? ref.update(data) : ref.set(data), "Answer saved.", "ansLine")) closeAns();
+      } }));
+    box.append(el("div", { class: "qarow" }, el("label", { class: "label", for: "ans-q", text: "Question" }), qi, el("label", { class: "label", for: "ans-a", text: "Answer" }), ai, el("label", { class: "label", for: "ans-t", text: "Tags" }), ti, line, tools));
+    qi.focus();
+  }
+  function closeAns() { ansEditing = null; $("ansEditor").hidden = true; $("ansEditor").textContent = ""; }
+
+  // ---------- detail sheet ----------
+  function openSheet(id, tab) {
+    creating = !id;
+    openId = id; openTab = id ? (tab || "overview") : "edit";
+    $("overlay").hidden = false;
+    renderSheet();
+    try { if (id) history.replaceState(null, "", "#job-" + id); } catch (e) {}
+  }
+  function closeSheet() {
+    $("overlay").hidden = true; openId = null; creating = false;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+  const TABS = [["overview", "Overview"], ["fit", "Requirements & fit"], ["docs", "CV & letter"], ["answers", "Form answers"], ["follow", "Follow-ups"], ["edit", "Edit"]];
+
+  function renderSheet() {
+    const sheet = $("sheet"); sheet.textContent = "";
+    const a = creating ? null : apps.find(x => x.id === openId);
+    if (!creating && !a) { closeSheet(); return; }
+    const closeBtn = el("button", { class: "btn small", type: "button", onclick: closeSheet, text: "Close" });
+    if (creating) {
+      sheet.append(el("div", { class: "sheet-head" }, el("div", { class: "top" }, el("h2", { id: "sheetTitle", text: "Add job" }), closeBtn)), editPane(null));
+      return;
+    }
+    const url = safeUrl(a.link);
+    const head = el("div", { class: "sheet-head" },
+      el("div", { class: "top" },
+        el("div", {}, el("div", { class: "label", text: a.company }), el("h2", { id: "sheetTitle", text: a.role })),
+        closeBtn),
+      el("div", { class: "facts" },
+        el("span", {}, el("span", { class: "pill s-" + a.status, text: a.status })),
+        a.location ? el("span", {}, "Location ", el("b", { text: a.location })) : null,
+        a.salary ? el("span", {}, "Pay ", el("b", { text: a.salary })) : null,
+        a.deadline ? el("span", {}, "Closes ", deadlineChip(a)) : null,
+        a.fitScore ? el("span", {}, "Fit ", el("b", { class: "mono", text: String(a.fitScore) + "/100" })) : null,
+        url ? el("a", { href: url, target: "_blank", rel: "noopener", text: "Listing on " + (hostOf(url) || "site") }) : null));
+    sheet.append(head, decisionBar(a));
+    const tabs = el("div", { class: "tabs", role: "tablist" });
+    TABS.forEach(([k, label]) => {
+      let count = "";
+      if (k === "fit") count = reqList(a).length ? " (" + reqList(a).length + ")" : "";
+      if (k === "answers") count = arr(a.formAnswers).length ? " (" + arr(a.formAnswers).length + ")" : "";
+      if (k === "follow") count = arr(a.followUps).length ? " (" + arr(a.followUps).length + ")" : "";
+      tabs.append(el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(openTab === k), onclick: () => { openTab = k; renderSheet(); }, text: label + count }));
+    });
+    sheet.append(tabs);
+    const pane = { overview: overviewPane, fit: fitPane, docs: docsPane, answers: answersPane, follow: followPane, edit: editPane }[openTab](a);
+    sheet.append(pane, el("div", { class: "status-line", id: "sheetLine" }));
+  }
+
+  function decisionBar(a) {
+    const bar = el("div", { class: "decision" });
+    let msg;
+    if (a.approval === "approved") msg = "Approved " + (a.decidedAt ? fmt(a.decidedAt) : "") + ". Mark it Applied once it is submitted.";
+    else if (a.approval === "rejected") msg = "Skipped " + (a.decidedAt ? fmt(a.decidedAt) : "") + ". It will not be submitted.";
+    else if (a.approval === "pending") msg = "Waiting on you: approve to submit this application, or skip it.";
+    else msg = PRE.has(a.status) ? "Not submitted. Approve when the CV, letter and answers look right." : "Submission decision not needed at this stage.";
+    bar.append(el("div", { class: "grow" }, el("div", { class: "label", text: "Submission" }), el("div", { text: msg })));
+    if (canWrite) {
+      if (a.approval !== "approved") bar.append(el("button", { class: "btn small good", type: "button", onclick: () => decide(a, true, "sheetLine"), text: "Approve" }));
+      if (a.approval !== "rejected") bar.append(el("button", { class: "btn small bad", type: "button", onclick: () => decide(a, false, "sheetLine"), text: "Skip" }));
+      if (a.approval === "approved" && PRE.has(a.status)) bar.append(el("button", { class: "btn small primary", type: "button", onclick: () => changeStatus(a, "Applied", "sheetLine"), text: "Mark applied" }));
+      if (a.approval) bar.append(el("button", { class: "btn small", type: "button", onclick: () => patchApp(a, { approval: "", decidedAt: "" }, "Decision cleared.", "sheetLine"), text: "Undo" }));
+    }
+    return bar;
+  }
+
+  function textBlock(title, text, emptyMsg) {
+    return el("div", { class: "block" }, el("h3", { text: title }), text ? el("p", { class: "prose", text }) : el("p", { class: "muted", text: emptyMsg }));
+  }
+
+  function overviewPane(a) {
+    const p = el("div", { class: "pane" });
+    p.append(textBlock("About the role", a.listing, "No listing summary saved. Paste the key parts of the posting in Edit."));
+    const reqs = reqList(a);
+    if (reqs.length) {
+      const have = reqs.filter(r => r.met === "yes").length, gap = reqs.filter(r => r.met === "no").length;
+      p.append(el("div", { class: "block" }, el("h3", { text: "Requirements" }), el("p", {}, have + " of " + reqs.length + " met" + (gap ? ", " + gap + " gap" + (gap > 1 ? "s" : "") : "") + ". ",
+        el("button", { class: "btn small", type: "button", onclick: () => { openTab = "fit"; renderSheet(); }, text: "See all" }))));
+    }
+    if (a.fitNotes) p.append(textBlock("Why it fits", a.fitNotes));
+    const qs = arr(a.questions);
+    if (qs.length) p.append(el("div", { class: "block" }, el("h3", { text: "Only you can answer" }), el("ul", {}, qs.map(q => el("li", { text: q })))));
+    p.append(textBlock("Notes", a.notes, "No notes yet."));
+    const facts = [["Found on", a.source], ["Added", fmt(a.createdAt)], ["Applied", fmt(a.dateApplied)], ["Next follow-up", fmt(a.followUp)], ["Contact", a.contact]].filter(x => x[1]);
+    if (facts.length) p.append(el("div", { class: "facts" }, facts.map(([k, v]) => el("span", {}, k + " ", el("b", { text: v })))));
+    return p;
+  }
+
+  function fitPane(a) {
+    const p = el("div", { class: "pane" });
+    const reqs = reqList(a);
+    const ul = el("ul", { class: "reqs" });
+    if (!reqs.length) ul.append(el("li", { class: "empty", style: "display:block", text: "No requirements saved. Add them one per line in Edit." }));
+    reqs.forEach((r, i) => {
+      const b = el("button", { class: "met " + r.met, type: "button", disabled: !canWrite, title: "Change", text: MET_LABEL[r.met] });
+      b.addEventListener("click", () => {
+        const next = reqs.map((x, j) => j === i ? { ...x, met: MET[(MET.indexOf(x.met) + 1) % MET.length] } : x);
+        patchApp(a, { requirements: next }, "Requirement updated.", "sheetLine");
+      });
+      ul.append(el("li", {}, b, el("span", { text: r.text })));
+    });
+    if (canWrite) p.append(el("div", { class: "doclinks" }, el("button", { class: "btn small", type: "button", disabled: !a.listing, title: a.listing ? "" : "Add the listing text in Edit first", text: "Score fit from listing", onclick: () => action("analyse", { id: a.id }, "sheetLine") })));
+    p.append(el("div", { class: "block" }, el("h3", { text: "Requirements" }), el("p", { class: "muted", text: "Tap a tag to change it: Check, Have it, Partly, Gap." }), ul));
+    p.append(textBlock("Why it fits", a.fitNotes, "No fit notes yet."));
+    p.append(textBlock("Gaps and how to address them", a.gaps, "No gaps noted."));
+    return p;
+  }
+
+  function docsPane(a) {
+    const p = el("div", { class: "pane" });
+    if (canWrite) p.append(el("div", { class: "decision" },
+      el("div", { class: "grow" }, el("div", { class: "label", text: "jobpipe" }), el("div", { text: "Write a tailored CV and cover letter from your profile (Markdown, Word, PDF), fact-checked before saving." })),
+      el("button", { class: "btn small primary", type: "button", text: a.cvText ? "Redraft CV & letter" : "Draft CV & letter", onclick: () => action("draft", { id: a.id }, "sheetLine") })));
+    const docs = docsOf(a);
+    p.append(el("div", { class: "block" }, el("h3", { text: "Documents" }),
+      docs.length ? el("div", { class: "doclinks" }, docs.map(d => el("a", { class: "btn small", href: d.url, target: "_blank", rel: "noopener", text: d.label })))
+        : el("p", { class: "muted" }, "No tailored files linked yet. Tailored versions live in the ", el("a", { href: "https://claude.ai/artifact/Qsaiz6PpQcxAucoFCdmygs", target: "_blank", rel: "noopener", text: "CV and cover letter kit" }), "; add the link in Edit.")));
+    [["Tailored CV", "cvText"], ["Cover letter", "coverText"]].forEach(([title, k]) => {
+      if (!a[k]) { p.append(el("div", { class: "block" }, el("h3", { text: title }), el("p", { class: "muted", text: "No text saved here." }))); return; }
+      const cp = el("button", { class: "btn small", type: "button", text: "Copy" });
+      cp.addEventListener("click", () => copy(a[k], cp));
+      p.append(el("div", { class: "block" }, el("div", { class: "panel-head" }, el("h3", { text: title }), cp), el("div", { class: "textbox", text: a[k] })));
+    });
+    return p;
+  }
+
+  function answersPane(a) {
+    const p = el("div", { class: "pane" });
+    const list = arr(a.formAnswers).map(x => ({ q: String(x.q || x.question || ""), a: String(x.a || x.answer || "") }));
+    p.append(el("p", { class: "muted" }, "Answers for this job's application form. Common ones are in the ", el("a", { href: "#answers", onclick: closeSheet, text: "answer bank" }), "."));
+    const box = el("div", { class: "qa" });
+    if (!list.length) box.append(el("div", { class: "empty", text: "No form questions saved for this job yet." }));
+    list.forEach((x, i) => {
+      const cp = el("button", { class: "btn small", type: "button", text: "Copy answer" });
+      cp.addEventListener("click", () => copy(x.a, cp));
+      const row = el("div", { class: "qarow" }, el("div", { class: "label", text: x.q }), el("div", { class: "prose", text: x.a || "(no answer yet)" }));
+      const tools = el("div", { class: "rowtools" }, cp);
+      if (canWrite) {
+        tools.append(el("button", { class: "btn small", type: "button", text: "Edit", onclick: () => {
+          row.textContent = "";
+          const qi = el("input", { id: "fa-q-" + i, "aria-label": "Question" }); qi.value = x.q;
+          const ai = el("textarea", { id: "fa-a-" + i, "aria-label": "Answer" }); ai.value = x.a;
+          row.append(qi, ai, el("div", { class: "rowtools" },
+            el("button", { class: "btn small danger", type: "button", text: "Remove", onclick: () => patchApp(a, { formAnswers: list.filter((_, j) => j !== i) }, "Question removed.", "sheetLine") }),
+            el("button", { class: "btn small", type: "button", text: "Cancel", onclick: renderSheet }),
+            el("button", { class: "btn small primary", type: "button", text: "Save", onclick: () => patchApp(a, { formAnswers: list.map((y, j) => j === i ? { q: qi.value.trim(), a: ai.value.trim() } : y) }, "Answer saved.", "sheetLine").then(renderSheet) })));
+          ai.focus();
+        } }));
+      }
+      row.append(tools);
+      box.append(row);
+    });
+    p.append(box);
+    if (canWrite) {
+      const qi = el("input", { id: "fa-new-q", placeholder: "Question from the form" });
+      const ai = el("textarea", { id: "fa-new-a", placeholder: "Answer" });
+      const pick = el("select", { id: "fa-bank", "aria-label": "Insert from answer bank" }, el("option", { value: "", text: "Fill from answer bank…" }), answers.map(b => el("option", { value: b.id, text: b.question })));
+      pick.addEventListener("change", () => { const b = answers.find(z => z.id === pick.value); if (b) { if (!qi.value) qi.value = b.question; ai.value = b.answer || ""; } });
+      p.append(el("div", { class: "qarow" }, el("h3", { text: "Add a question" }), qi, pick, ai, el("div", { class: "rowtools" },
+        el("button", { class: "btn small primary", type: "button", text: "Add", onclick: () => {
+          if (!qi.value.trim()) { setLine("sheetLine", "Type the question first.", true); return; }
+          patchApp(a, { formAnswers: [...list, { q: qi.value.trim(), a: ai.value.trim() }] }, "Question added.", "sheetLine").then(renderSheet);
+        } }))));
+    }
+    return p;
+  }
+
+  function followPane(a) {
+    const p = el("div", { class: "pane" });
+    const log = arr(a.followUps).slice().sort((x, y) => String(y.date || "").localeCompare(String(x.date || "")));
+    const facts = el("div", { class: "facts" }, el("span", {}, "Contact ", el("b", { text: a.contact || "none saved" })), el("span", {}, "Next follow-up ", el("b", { text: a.followUp ? fmt(a.followUp) : "not set" })));
+    p.append(facts);
+    if (canWrite && ACTIVE.has(a.status)) p.append(el("div", { class: "doclinks" }, el("button", { class: "btn small", type: "button", onclick: () => snooze(a, 7), text: "Next follow-up +7 days" })));
+    const ul = el("ul", { class: "log" });
+    if (!log.length) ul.append(el("li", { class: "empty", style: "display:block", text: "No follow-ups logged. Record emails, calls and interviews here." }));
+    log.forEach(x => ul.append(el("li", {}, el("span", { class: "mono muted", text: fmt(x.date) }), el("span", { class: "prose", text: x.note || "" }))));
+    p.append(el("div", { class: "block" }, el("h3", { text: "History" }), ul));
+    if (canWrite) {
+      const di = el("input", { id: "fu-date", type: "date", "aria-label": "Date" }); di.value = today();
+      const ni = el("input", { id: "fu-note", placeholder: "Sent a check-in to the recruiter", "aria-label": "What happened" });
+      const add = () => {
+        if (!ni.value.trim()) { setLine("sheetLine", "Describe what happened first.", true); return; }
+        const patch = { followUps: [...arr(a.followUps), { date: di.value || today(), note: ni.value.trim() }] };
+        if (ACTIVE.has(a.status)) patch.followUp = addDays(di.value || today(), 7);
+        patchApp(a, patch, "Follow-up logged.", "sheetLine").then(renderSheet);
+      };
+      ni.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+      p.append(el("div", { class: "addrow" }, di, ni, el("button", { class: "btn small primary", type: "button", onclick: add, text: "Log" })));
+    }
+    return p;
+  }
+
+  function editPane(a) {
+    const f = el("form", { class: "pane", novalidate: true });
+    const v = (k, d) => a && a[k] != null ? a[k] : (d ?? "");
+    const field = (id, label, input, full, hint) => el("div", { class: "field" + (full ? " full" : "") }, el("label", { class: "label", for: id, text: label }), input, hint ? el("small", { text: hint }) : null);
+    const inp = (id, val, attrs) => { const n = el("input", { id, ...(attrs || {}) }); n.value = val; return n; };
+    const ta = (id, val, attrs) => { const n = el("textarea", { id, ...(attrs || {}) }); n.value = val; return n; };
+    const src = el("select", { id: "e-source" }, SOURCES.map(s => el("option", { text: s }))); src.value = SOURCES.includes(v("source")) ? v("source") : (a ? "Other" : "LinkedIn");
+    const st = el("select", { id: "e-status" }, STATUSES.map(s => el("option", { text: s }))); st.value = v("status", "Saved");
+    const reqText = a ? reqList(a).map(r => r.text).join("\n") : "";
+    f.append(el("div", { class: "fields" },
+      field("e-role", "Job title", inp("e-role", v("role"), { required: true, placeholder: "Senior Full-Stack Engineer" })),
+      field("e-company", "Company", inp("e-company", v("company"), { required: true, placeholder: "Company name" })),
+      field("e-link", "Link to posting", inp("e-link", v("link"), { type: "url", placeholder: "https://" }), true),
+      field("e-source", "Found on", src),
+      field("e-status", "Status", st),
+      field("e-location", "Location / timezone", inp("e-location", v("location"), { placeholder: "Remote, UTC±3" })),
+      field("e-salary", "Pay", inp("e-salary", v("salary"), { placeholder: "EUR 83k" })),
+      field("e-deadline", "Deadline", inp("e-deadline", v("deadline"), { type: "date" })),
+      field("e-fit", "Fit score (0–100)", inp("e-fit", v("fitScore"), { type: "number", min: "0", max: "100" })),
+      field("e-applied", "Date applied", inp("e-applied", v("dateApplied"), { type: "date" })),
+      field("e-follow", "Follow-up date", inp("e-follow", v("followUp"), { type: "date" })),
+      field("e-contact", "Contact (name, role, email or LinkedIn)", inp("e-contact", v("contact")), true),
+      field("e-listing", "About the role", ta("e-listing", v("listing"), { placeholder: "Key parts of the posting: team, product, responsibilities" }), true),
+      field("e-reqs", "Requirements", ta("e-reqs", reqText), true, "One per line. Existing Have it / Gap tags are kept for lines you don't change."),
+      field("e-fitnotes", "Why it fits", ta("e-fitnotes", v("fitNotes")), true),
+      field("e-gaps", "Gaps and how to address them", ta("e-gaps", v("gaps")), true),
+      field("e-questions", "Only you can answer", ta("e-questions", arr(v("questions", [])).join("\n")), true, "One per line: salary, notice period, anything I can't fill in."),
+      field("e-cvurl", "Tailored CV link", inp("e-cvurl", v("cvUrl"), { type: "url", placeholder: "https://claude.ai/artifact/…" })),
+      field("e-coverurl", "Cover letter link", inp("e-coverurl", v("coverUrl"), { type: "url", placeholder: "https://claude.ai/artifact/…" })),
+      field("e-cvtext", "Tailored CV text", ta("e-cvtext", v("cvText")), true),
+      field("e-covertext", "Cover letter text", ta("e-covertext", v("coverText")), true),
+      field("e-notes", "Notes", ta("e-notes", v("notes")), true)));
+    const del = el("div", { class: "confirm" });
+    const askDelete = () => {
+      del.textContent = "";
+      del.append(el("span", { class: "muted", text: "Delete this job?" }),
+        el("button", { class: "btn small danger", type: "button", text: "Yes, delete", onclick: async () => { if (await write(() => db.doc("applications/" + a.id).delete(), "Deleted.", "editLine")) closeSheet(); } }),
+        el("button", { class: "btn small", type: "button", text: "Keep", onclick: resetDel }));
+    };
+    const resetDel = () => { del.textContent = ""; if (a && canWrite) del.append(el("button", { class: "btn small danger", type: "button", onclick: askDelete, text: "Delete job" })); };
+    resetDel();
+    f.append(el("div", { class: "status-line", id: "editLine", text: canWrite ? "" : "You have view-only access." }),
+      el("div", { class: "foot" }, del, el("button", { class: "btn primary", type: "submit", disabled: !canWrite, text: a ? "Save changes" : "Add job" })));
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const g = (id) => f.querySelector("#" + id).value.trim();
+      const role = g("e-role"), company = g("e-company");
+      if (!role || !company) { setLine("editLine", "Add a job title and a company to save.", true); return; }
+      for (const [id, name] of [["e-link", "posting link"], ["e-cvurl", "CV link"], ["e-coverurl", "cover letter link"]]) {
+        if (g(id) && !safeUrl(g(id))) { setLine("editLine", "The " + name + " needs to start with https://", true); return; }
+      }
+      const old = a ? reqList(a) : [];
+      const requirements = g("e-reqs").split(/\n+/).map(t => t.trim()).filter(Boolean).map(text => ({ text, met: (old.find(r => r.text === text) || {}).met || "unknown" }));
+      const fit = g("e-fit");
+      const data = {
+        role, company, link: g("e-link"), source: f.querySelector("#e-source").value, status: f.querySelector("#e-status").value,
+        location: g("e-location"), salary: g("e-salary"), deadline: g("e-deadline"), fitScore: fit === "" ? "" : Math.max(0, Math.min(100, Number(fit))),
+        dateApplied: g("e-applied"), followUp: g("e-follow"), contact: g("e-contact"),
+        listing: g("e-listing"), requirements, fitNotes: g("e-fitnotes"), gaps: g("e-gaps"),
+        questions: g("e-questions").split(/\n+/).map(t => t.trim()).filter(Boolean),
+        cvUrl: g("e-cvurl"), coverUrl: g("e-coverurl"), cvText: g("e-cvtext"), coverText: g("e-covertext"), notes: g("e-notes"),
+        updatedAt: now()
+      };
+      if (a) {
+        if (await write(() => db.doc("applications/" + a.id).update(data), company + " saved.", "editLine")) { openTab = "overview"; renderSheet(); }
+      } else {
+        data.createdAt = data.updatedAt; data.addedBy = "manual";
+        const ref = db.collection("applications").doc();
+        if (await write(() => ref.set(data), company + " added.", "editLine")) { creating = false; openId = ref.id; openTab = "overview"; setTimeout(renderSheet, 300); }
+      }
+    });
+    return f;
+  }
+
+  // ---------- wiring ----------
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) closeSheet(); });
+  $("addBtn").addEventListener("click", () => openSheet(null));
+  $("addAns").addEventListener("click", () => editAnswer(null));
+  $("search").addEventListener("input", renderTable);
+  $("ansSearch").addEventListener("input", renderAnswers);
+  $("sortBy").addEventListener("change", renderTable);
+  const sf = $("statusFilter");
+  ["All", ...STATUSES].forEach(s => sf.append(el("option", { value: s, text: s === "All" ? "All statuses" : s })));
+  sf.addEventListener("change", () => { filterStatus = sf.value; render(); });
+  $("clearExamples").addEventListener("click", async () => {
+    for (const a of apps.filter(x => x.example)) { if (!await write(() => db.doc("applications/" + a.id).delete(), "Example rows removed.")) break; }
+  });
+
+  function csv() {
+    const cols = ["role", "company", "link", "source", "location", "salary", "deadline", "fitScore", "status", "approval", "dateApplied", "followUp", "contact", "cvUrl", "coverUrl", "notes"];
+    const head = ["Job", "Company", "Link", "Found on", "Location", "Pay", "Deadline", "Fit", "Status", "Approval", "Date applied", "Follow-up date", "Contact", "CV link", "Cover letter link", "Notes"];
+    const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    return [head.map(q).join(","), ...apps.map(a => cols.map(c => q(a[c])).join(","))].join("\r\n");
+  }
+
+  let hashHandled = false;
+  function maybeOpenFromHash() {
+    if (hashHandled) return;
+    const m = /^#job-(.+)$/.exec(location.hash || "");
+    if (!m) { hashHandled = true; return; }
+    if (apps.some(a => a.id === m[1])) { hashHandled = true; openSheet(m[1], "overview"); }
+  }
+
+  // ---------- local backend (jobpipe ui) ----------
+  const TOKEN = "__JOBPIPE_TOKEN__";
+  async function api(method, path, body) {
+    const res = await fetch(path, { method, headers: { "Content-Type": "application/json", "X-Jobpipe-Token": TOKEN }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || res.statusText); e.code = data.code || "error"; throw e; }
+    return data;
+  }
+  const listeners = { applications: [], answers: [], runs: [] };
+  const docListeners = [];
+  const snap = (docs) => ({ docs: docs.map(d => ({ id: d.id, data: () => d })) });
+  async function refresh() {
+    for (const name of Object.keys(listeners)) {
+      if (!listeners[name].length) continue;
+      try { const docs = await api("GET", "/api/" + name); listeners[name].forEach(cb => cb(snap(docs))); } catch (e) { setLine("saveLine", "Lost the connection to jobpipe. Is jobpipe ui still running?", true); }
+    }
+    for (const [path, cb] of docListeners) {
+      try { const d = await api("GET", "/api/" + path); cb({ exists: !!d, data: () => d }); } catch (e) {}
+    }
+  }
+  function docRef(path) {
+    const [coll, id] = path.split("/");
+    const ref = {
+      id,
+      update: async (data) => { await api("PATCH", "/api/" + coll + "/" + encodeURIComponent(ref.id), data); refresh(); },
+      set: async (data) => {
+        if (!ref.id) { const r = await api("POST", "/api/" + coll, data); ref.id = r.id; }
+        else await api("PUT", "/api/" + coll + "/" + encodeURIComponent(ref.id), data);
+        refresh();
+      },
+      delete: async () => { await api("DELETE", "/api/" + coll + "/" + encodeURIComponent(ref.id)); refresh(); },
+      onSnapshot: (cb) => { docListeners.push([coll + "/" + id, cb]); refresh(); },
+    };
+    return ref;
+  }
+  db = {
+    doc: docRef,
+    collection: (name) => ({
+      doc: () => docRef(name + "/"),
+      onSnapshot: (cb, err) => { (listeners[name] = listeners[name] || []).push(cb); refresh(); },
+    }),
+  };
+  async function action(name, body, lineId) {
+    lineId = lineId || "saveLine";
+    setLine(lineId, "Working…");
+    try { const r = await api("POST", "/api/actions/" + name, body || {}); await refresh(); if (!$("overlay").hidden && !creating) renderSheet(); setLine(lineId, r.message || "Done."); return r; }
+    catch (e) { setLine(lineId, e.message || "That did not work.", true); return null; }
+  }
+  $("searchBtn").addEventListener("click", () => action("daily", {}));
+  $("weeklyBtn").addEventListener("click", () => action("weekly", {}));
+  $("pasteBtn").addEventListener("click", () => {
+    const sheet = $("sheet"); sheet.textContent = ""; $("overlay").hidden = false; creating = true;
+    const ta = el("textarea", { id: "paste-text", placeholder: "Paste the whole listing here (LinkedIn, Indeed, a screenshot transcription...)", style: "min-height:240px" });
+    const link = el("input", { id: "paste-link", type: "url", placeholder: "https://link to the listing (optional)" });
+    sheet.append(el("div", { class: "sheet-head" }, el("div", { class: "top" }, el("h2", { id: "sheetTitle", text: "Paste a listing" }), el("button", { class: "btn small", type: "button", onclick: closeSheet, text: "Close" }))),
+      el("p", { class: "muted", text: "jobpipe saves the role, reads its requirements and scores the fit against your profile." }),
+      el("div", { class: "fields" }, el("div", { class: "field full" }, el("label", { class: "label", for: "paste-text", text: "Listing" }), ta), el("div", { class: "field full" }, el("label", { class: "label", for: "paste-link", text: "Link" }), link)),
+      el("div", { class: "status-line", id: "pasteLine" }),
+      el("div", { class: "foot" }, el("span"), el("button", { class: "btn primary", type: "button", text: "Save and score", onclick: async () => {
+        if (!ta.value.trim()) { setLine("pasteLine", "Paste the listing first.", true); return; }
+        const r = await action("paste", { text: ta.value, link: link.value.trim() }, "pasteLine");
+        if (r && r.id) { creating = false; openSheet(r.id, "fit"); }
+      } })));
+    ta.focus();
+  });
+  function csvDownload() {
+    const blob = new Blob([csv()], { type: "text/csv" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: "job-applications-" + today() + ".csv" });
+    document.body.append(a); a.click(); a.remove();
+  }
+  $("exportBtn").hidden = false;
+  $("exportBtn").addEventListener("click", csvDownload);
+  db.collection("applications").onSnapshot((snap) => {
+    apps = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+      .map(a => ({ ...a, status: STATUSES.includes(a.status) ? a.status : "Saved", role: a.role || "Untitled role", company: a.company || "Unknown company" }));
+    render(); maybeOpenFromHash();
+  });
+  db.collection("answers").onSnapshot((snap) => { answers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() })); render(); });
+  db.collection("runs").onSnapshot((snap) => { runs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderRun(); });
+  routineRef = db.doc("routine/" + monday());
+  routineRef.onSnapshot((s) => { routineState = (s.exists && s.data().items) || {}; renderRoutine(); });
+  setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 15000);
+  render();
+})();
+</script>
+
+</body></html>
