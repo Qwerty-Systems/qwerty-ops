@@ -1,0 +1,4 @@
+# Personal/third-party tools dropped in locally before building -- see
+# vendor/README.md. Never committed: this repo is public.
+/vendor/*
+!/vendor/README.md

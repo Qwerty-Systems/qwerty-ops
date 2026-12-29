@@ -115,6 +115,38 @@ def test_clients_page_falls_back_honestly_when_itflow_is_not_configured(seeded):
     assert "ITFLOW_BASE_URL" in resp.text or "not wired" in resp.text.lower()
 
 
+def test_career_page_falls_back_honestly_when_jobpipe_is_not_configured(seeded):
+    """JOBPIPE_HOME is unset in the test environment -- same honest-stub
+    rule as Clients/ITFlow."""
+    client, _idea, _project = seeded
+    os.environ.pop("JOBPIPE_HOME", None)
+    resp = client.get("/ui/career")
+    assert resp.status_code == 200
+    assert "JOBPIPE_HOME" in resp.text
+
+
+def test_career_page_shows_real_jobpipe_data_when_configured(seeded):
+    """Point JOBPIPE_HOME at a real (freshly-initialized, empty) jobpipe
+    data directory and confirm the Career screen reads it for real,
+    rather than only ever exercising the stub path."""
+    client, _idea, _project = seeded
+    jobpipe_api = pytest.importorskip("jobpipe.api")
+    home = tempfile.mkdtemp()
+    jp = jobpipe_api.JobPipe(home)
+    jp.store.put("applications", "test-role", {
+        "role": "Senior Backend Engineer", "company": "Acme Corp",
+        "status": "Interview", "approval": "approved", "fitScore": 82,
+    })
+    os.environ["JOBPIPE_HOME"] = home
+    try:
+        resp = client.get("/ui/career")
+        assert resp.status_code == 200
+        assert "Senior Backend Engineer" in resp.text
+        assert "Acme Corp" in resp.text
+    finally:
+        os.environ.pop("JOBPIPE_HOME", None)
+
+
 # ----------------------------------------------------------- login flow ----
 
 @pytest.fixture

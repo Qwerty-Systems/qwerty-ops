@@ -27,7 +27,7 @@ duplicated so they stay current:
 |---|---|---|
 | `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads, approvals, finance (sms_stat bridge), and a chat surface over a home Ollama model. FastAPI + Postgres (SQLite fallback for local dev), a Redis-backed home job queue, a dashboard, and an MCP server. | Built this session, tests passing. |
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
-| `job-pipeline-tool/` (yours, not touched) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Already built — just needs hosting + wiring in below. Matches the **Career** screen in the design. |
+| `job-pipeline-tool/` (vendored into qwerty-ops, core only) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Wired for real, read-only — see "Career, for real" below. |
 | `KinectSuite/` (yours, not touched) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse) and MCP server. | Separate track — bring in once the above is running day to day. Matches the **Lab** screen in the design. |
 | `sms_stat` (yours, not touched) | Flutter app, Android-only, parses M-Pesa SMS into transaction analytics. | Bridged via its own CSV export — see "Using qwerty-ops day to day". Matches the **Finance** screen in the design. |
 
@@ -313,20 +313,33 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
     `itflow_client_id`. Leave those two blank, or have the request fail,
     and the screen falls back to an honest message plus "leads this
     pipeline has marked Won" instead of inventing data or crashing.
-    **Career** and **Lab** are still the honest stub from the round
-    above: their real data lives in `job-pipeline-tool` and KinectSuite,
-    two repos this one has no access to and no API contract with. Wiring
-    those for real needs one of: those repos brought into this agent's
-    reach so a matching client module can be written the same way
-    `itflow_client.py` was, or a small status-push endpoint defined on
-    *their* side that this app's `/ui/career` and `/ui/lab` routes could
-    simply poll — either is a reasonable next step, but guessing at
-    their shape without seeing their code isn't.
+11. ~~**Career, for real**~~ — built, read-only: `job-pipeline-tool` is
+    vendored into this image (`vendor/job-pipeline-tool`, core only — it
+    has zero required dependencies; `pip install -e` in the Dockerfile).
+    `app/jobpipe_client.py` opens the same `JOBPIPE_HOME` data directory
+    jobpipe's own CLI/cron writes to (set via `JOBPIPE_HOME` in `.env`,
+    bind-mounted to itself in both compose files so the path matches on
+    both sides) and reads `JobPipe.status_report()` / `list_applications()`
+    — never drives jobpipe itself, exactly the same read-only relationship
+    the Clients screen has with ITFlow. The **Career** screen
+    (`/ui/career`) shows real pipeline counts, the real role/company/fit/
+    stage table (sorted by fit, matching `Career.dc.html`), and a real
+    "Needs your decision" list; it points you at the real `jobpipe
+    approve`/`jobpipe reject` CLI rather than adding its own write path.
+    Leave `JOBPIPE_HOME` blank and it falls back to an honest stub.
+
+    **Lab** is still the honest stub: KinectSuite is a standalone WPF/.NET
+    desktop app with no HTTP API or shared data store to read from (unlike
+    jobpipe, which is a plain Python package with a local SQLite file).
+    Wiring it for real needs either a small status-push mechanism added on
+    KinectSuite's side (it writing a status file/HTTP call this app could
+    poll) or a decision to stand up something in between — not something
+    to guess at without that design decision being made first.
 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 60 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 62 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Career{% endblock %}
+{% block pagetitle %}Career{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 20px;font-size:13px">Read-only from jobpipe's own data directory (JOBPIPE_HOME). Run searches, drafts and approvals with the real <code>jobpipe</code> CLI or its scheduled routine -- this screen never writes to it.</p>
+
+<div class="card" style="display:flex;gap:28px;margin-bottom:18px;flex-wrap:wrap">
+  <div style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:#64ffda">{{ stats.scored }}</div>
+    <div style="font-size:11px;color:#8892b0;text-transform:uppercase">Roles scored</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:#64ffda">{{ stats.applied }}</div>
+    <div style="font-size:11px;color:#8892b0;text-transform:uppercase">Applied</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:#64ffda">{{ stats.interviewing }}</div>
+    <div style="font-size:11px;color:#8892b0;text-transform:uppercase">Interviewing</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:#64ffda">{{ stats.offer }}</div>
+    <div style="font-size:11px;color:#8892b0;text-transform:uppercase">Offer</div>
+  </div>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="display:grid;grid-template-columns:1.6fr 140px 120px 90px;gap:12px;padding:13px 16px;border-bottom:1px solid #233554;color:#8892b0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">
+    <span>Role</span><span>Company</span><span>Fit score</span><span>Stage</span>
+  </div>
+  {% for a in apps %}
+  <div style="display:grid;grid-template-columns:1.6fr 140px 120px 90px;align-items:center;gap:12px;padding:13px 16px;{% if not loop.last %}border-bottom:1px solid #1a2a4a;{% endif %}font-size:13px">
+    <span style="font-weight:600">{{ a.role }}</span>
+    <span style="color:#8892b0">{{ a.company }}</span>
+    <span class="chip" style="background:{{ 'rgba(100,255,218,0.15);color:#64ffda' if (a.fitScore or 0) >= 80 else ('#1f3b2e;color:#7fe6a8' if a.status == 'Offer' else ('#3b3115;color:#f3cf6b' if (a.fitScore or 0) >= 50 else '#233554;color:#8892b0')) }}">{{ a.fitScore if a.fitScore is defined and a.fitScore is not none else '—' }}</span>
+    <span class="chip" style="background:{{ '#1f3b2e;color:#7fe6a8' if a.status == 'Offer' else ('#3b3115;color:#f3cf6b' if a.status == 'Interview' else '#233554;color:#8892b0') }}">{{ a.status }}</span>
+  </div>
+  {% else %}
+  <p class="muted" style="padding:16px">No applications tracked in jobpipe yet.</p>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h2 class="section">Needs your decision ({{ needs_decision|length }})</h2>
+  {% if needs_decision %}
+  <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+    {% for a in needs_decision %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #233554">
+      <span>{{ a.role }} <span class="muted">at {{ a.company }}</span></span>
+      <span class="muted">fit {{ a.fitScore if a.fitScore is defined and a.fitScore is not none else '—' }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted" style="font-size:12px;margin-top:10px">Approve or reject with <code>jobpipe approve &lt;id&gt;</code> / <code>jobpipe reject &lt;id&gt;</code> -- this screen is read-only.</p>
+  {% else %}
+  <p class="muted">Nothing waiting on a decision right now.</p>
+  {% endif %}
+</div>
+{% endblock %}

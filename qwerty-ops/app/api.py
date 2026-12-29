@@ -27,6 +27,7 @@ from pydantic import BaseModel
 from . import chat
 from . import finance
 from . import itflow_client
+from . import jobpipe_client
 from . import mcp_server as agent_tools
 from . import models
 from . import queue as job_queue
@@ -646,18 +647,48 @@ def ui_capture(request: Request):
 
 @app.get("/ui/career", response_class=HTMLResponse)
 def ui_career(request: Request):
+    if not jobpipe_client.is_configured():
+        return templates.TemplateResponse(
+            request, "external_stub.html",
+            _ctx(
+                request, "career",
+                page_title="Career",
+                blurb=(
+                    "JOBPIPE_HOME isn't set, so there's no jobpipe data directory to "
+                    "read. jobpipe (job-pipeline-tool) is vendored into this image and "
+                    "runs for real via its own CLI/cron -- point JOBPIPE_HOME at the "
+                    "data directory it writes to (a volume shared with wherever "
+                    "`jobpipe daily`/`jobpipe weekly` actually run) and this screen "
+                    "will read its real status report."
+                ),
+            ),
+        )
+    try:
+        report = jobpipe_client.status_report()
+        apps = jobpipe_client.list_applications()
+    except jobpipe_client.JobPipeUnavailable as exc:
+        return templates.TemplateResponse(
+            request, "external_stub.html",
+            _ctx(
+                request, "career",
+                page_title="Career",
+                blurb=f"JOBPIPE_HOME is set, but jobpipe's data couldn't be read: {exc}",
+            ),
+        )
+    apps_sorted = sorted(apps, key=lambda a: -(a.get("fitScore") or 0))
+    counts = report["pipeline"]
+    stats = {
+        "scored": report["total"],
+        "applied": counts.get("Applied", 0) + counts.get("Screening", 0),
+        "interviewing": counts.get("Interview", 0),
+        "offer": counts.get("Offer", 0),
+    }
     return templates.TemplateResponse(
-        request, "external_stub.html",
+        request, "career.html",
         _ctx(
             request, "career",
-            page_title="Career",
-            blurb=(
-                "Job applications and fit scoring are tracked in jobpipe, a separate "
-                "repo, not in qwerty-ops' own database -- so there's nothing this "
-                "screen can query yet. See the main README's \"Suggested next rounds\" "
-                "for the plan to either host jobpipe alongside this app or expose it "
-                "over its own small API this screen could call."
-            ),
+            stats=stats, apps=apps_sorted[:20],
+            needs_decision=report["needs_decision"],
         ),
     )
 

@@ -61,6 +61,20 @@ services:
       # the stub; it degrades gracefully either way.
       ITFLOW_BASE_URL: ${ITFLOW_BASE_URL:-}
       ITFLOW_API_KEY: ${ITFLOW_API_KEY:-}
+      # Lets the Career screen (app/jobpipe_client.py) show jobpipe's real
+      # pipeline instead of its fallback stub. jobpipe (vendored under
+      # vendor/job-pipeline-tool, zero extra runtime deps) still only ever
+      # runs for real via its own CLI/cron -- e.g. a cron job on this same
+      # box running `jobpipe daily`/`jobpipe weekly` with the same
+      # JOBPIPE_HOME. Set JOBPIPE_HOME to that same host path below (it's
+      # bind-mounted to itself so both sides agree on the path); sqlite's
+      # WAL mode handles the concurrent reader fine, but the mount must
+      # stay read-write -- opening the store does its own housekeeping
+      # (CREATE TABLE IF NOT EXISTS, WAL file) even for a read. Leave blank
+      # to skip this and keep the stub.
+      JOBPIPE_HOME: ${JOBPIPE_HOME:-}
+    volumes:
+      - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:${JOBPIPE_HOME:-/tmp/jobpipe-unused}
     ports:
       - "127.0.0.1:8900:8900"   # put behind your existing reverse proxy; don't expose directly
 

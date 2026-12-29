@@ -69,6 +69,13 @@ services:
       # fallback stub instead.
       ITFLOW_BASE_URL: ${ITFLOW_BASE_URL:-}
       ITFLOW_API_KEY: ${ITFLOW_API_KEY:-}
+      # Read-only jobpipe lookup for the Career screen -- point this at the
+      # same JOBPIPE_HOME your local `jobpipe` CLI uses (e.g. ~/.jobpipe),
+      # bind-mounted to itself so the path matches on both sides. Leave
+      # blank to see its fallback stub instead.
+      JOBPIPE_HOME: ${JOBPIPE_HOME:-}
+    volumes:
+      - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:${JOBPIPE_HOME:-/tmp/jobpipe-unused}
     ports:
       - "127.0.0.1:8900:8900"
 

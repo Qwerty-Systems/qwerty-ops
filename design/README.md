@@ -26,7 +26,7 @@ to actually view or edit them.
 | `Pipeline.dc.html` | Lead pipeline (kanban) | Real page at `/ui/pipeline`, grouped by lead status |
 | `Clients.dc.html` | Clients (ITFlow mirror) | Real page at `/ui/clients` (`app/itflow_client.py`, read-only `clients/read` call) when `ITFLOW_BASE_URL`/`ITFLOW_API_KEY` are set; an honest stub otherwise |
 | `Finance.dc.html`, `MobileFinance.dc.html` | M-Pesa / sms_stat analytics | Real page at `/ui/finance` |
-| `Career.dc.html`, `MobileCareer.dc.html` | Career / job applications | `/ui/career` is a stub — tracked in `job-pipeline-tool` (separate repo), not this one's database |
+| `Career.dc.html`, `MobileCareer.dc.html` | Career / job applications | Real page at `/ui/career` (`app/jobpipe_client.py`, reads `job-pipeline-tool`'s own `JOBPIPE_HOME` data directory read-only, vendored into this image) when `JOBPIPE_HOME` is set; an honest stub otherwise |
 | `Lab.dc.html` | IoT / KinectSuite | `/ui/lab` is a stub — KinectSuite runs standalone, not wired into the job queue yet |
 | `Approvals.dc.html`, `MobileApprovals.dc.html` | Pending agent writes | Real page at `/ui/approvals` |
 | `Agent.dc.html` | Chat interface | Real page at `/ui/agent` |
