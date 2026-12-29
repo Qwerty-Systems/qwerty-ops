@@ -70,17 +70,20 @@ services:
       ITFLOW_BASE_URL: ${ITFLOW_BASE_URL:-}
       ITFLOW_API_KEY: ${ITFLOW_API_KEY:-}
       # Read-only jobpipe lookup for the Career screen -- point this at the
-      # same JOBPIPE_HOME your local `jobpipe` CLI uses (e.g. ~/.jobpipe),
-      # bind-mounted to itself so the path matches on both sides. Leave
-      # blank to see its fallback stub instead.
-      JOBPIPE_HOME: ${JOBPIPE_HOME:-}
+      # same JOBPIPE_HOME your local `jobpipe` CLI uses (e.g. ~/.jobpipe).
+      # Bind-mounted below to a fixed container path (not the same string
+      # as the host path -- some deploy tools, e.g. Coolify, reject a
+      # variable in a volume's container-side path), set here only when
+      # JOBPIPE_HOME is actually set, so the honest "not configured" stub
+      # still shows correctly when it's left blank.
+      JOBPIPE_HOME: ${JOBPIPE_HOME:+/data/jobpipe}
       # Read-only KinectSuite status for the Lab screen -- point this at
       # your home PC's KinectSuite API (e.g. http://192.168.1.x:8787), same
       # network this compose file is meant to run on. Leave blank to see
       # its fallback stub instead.
       KINECTSUITE_API_URL: ${KINECTSUITE_API_URL:-}
     volumes:
-      - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:${JOBPIPE_HOME:-/tmp/jobpipe-unused}
+      - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:/data/jobpipe
     ports:
       - "127.0.0.1:8900:8900"
 

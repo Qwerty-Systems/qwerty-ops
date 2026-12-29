@@ -66,13 +66,17 @@ services:
       # vendor/job-pipeline-tool, zero extra runtime deps) still only ever
       # runs for real via its own CLI/cron -- e.g. a cron job on this same
       # box running `jobpipe daily`/`jobpipe weekly` with the same
-      # JOBPIPE_HOME. Set JOBPIPE_HOME to that same host path below (it's
-      # bind-mounted to itself so both sides agree on the path); sqlite's
-      # WAL mode handles the concurrent reader fine, but the mount must
-      # stay read-write -- opening the store does its own housekeeping
-      # (CREATE TABLE IF NOT EXISTS, WAL file) even for a read. Leave blank
-      # to skip this and keep the stub.
-      JOBPIPE_HOME: ${JOBPIPE_HOME:-}
+      # JOBPIPE_HOME. Set JOBPIPE_HOME (in .env, same name jobpipe's own CLI
+      # uses) to that host path; it's bind-mounted below to a fixed path
+      # inside the container (Coolify rejects a variable in a volume's
+      # container-side path, so it can't just be the same path on both
+      # sides) and this is set to that same fixed path only when
+      # JOBPIPE_HOME is actually set -- empty otherwise, so the honest
+      # "not configured" stub still shows correctly when it's unset.
+      # sqlite's WAL mode handles the concurrent reader fine, but the mount
+      # must stay read-write -- opening the store does its own
+      # housekeeping (CREATE TABLE IF NOT EXISTS, WAL file) even for a read.
+      JOBPIPE_HOME: ${JOBPIPE_HOME:+/data/jobpipe}
       # Lets the Lab screen (app/kinectsuite_client.py) read KinectSuite's
       # real sensor/event-bus status from its local HTTP API on the home
       # PC, instead of its fallback stub. That API is unauthenticated and
@@ -83,7 +87,10 @@ services:
       # right default for a cloud deployment with no such tunnel.
       KINECTSUITE_API_URL: ${KINECTSUITE_API_URL:-}
     volumes:
-      - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:${JOBPIPE_HOME:-/tmp/jobpipe-unused}
+      # Fixed container-side path (Coolify requires this; see the
+      # JOBPIPE_HOME comment above) -- the host side still comes from
+      # JOBPIPE_HOME, or an unused dummy path when it's not set.
+      - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:/data/jobpipe
     ports:
       - "127.0.0.1:8900:8900"   # put behind your existing reverse proxy; don't expose directly
 
