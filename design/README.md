@@ -27,7 +27,7 @@ to actually view or edit them.
 | `Clients.dc.html` | Clients (ITFlow mirror) | Real page at `/ui/clients` (`app/itflow_client.py`, read-only `clients/read` call) when `ITFLOW_BASE_URL`/`ITFLOW_API_KEY` are set; an honest stub otherwise |
 | `Finance.dc.html`, `MobileFinance.dc.html` | M-Pesa / sms_stat analytics | Real page at `/ui/finance` |
 | `Career.dc.html`, `MobileCareer.dc.html` | Career / job applications | Real page at `/ui/career` (`app/jobpipe_client.py`, reads `job-pipeline-tool`'s own `JOBPIPE_HOME` data directory read-only, vendored into this image) when `JOBPIPE_HOME` is set; an honest stub otherwise |
-| `Lab.dc.html` | IoT / KinectSuite | KinectSuite's source is vendored (`vendor/KinectSuite`), but `/ui/lab` is still a stub — its real local HTTP API only reports sensor/event-bus status, not the per-agent (Kin/Hands/Eyes/Ledger/Builder/Pulse) state this mock shows; see the main README's "Both repos, published" entry |
+| `Lab.dc.html` | IoT / KinectSuite | Real page at `/ui/lab` (`app/kinectsuite_client.py`, reads KinectSuite's local `/api/status` read-only) when `KINECTSUITE_API_URL` is set, with an honest stub otherwise. Thinner than the mock: only sensor/event-bus status is live, the agent roster is shown as reference (not live) since the real API has no per-agent endpoint, and the three illustrative project cards are left out since there's no real data behind them; see the main README's "Lab, for real" entry |
 | `Approvals.dc.html`, `MobileApprovals.dc.html` | Pending agent writes | Real page at `/ui/approvals` |
 | `Agent.dc.html` | Chat interface | Real page at `/ui/agent` |
 | `Settings.dc.html` | Stack / integrations config | Real page at `/ui/settings` |

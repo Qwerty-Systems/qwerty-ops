@@ -28,6 +28,7 @@ from . import chat
 from . import finance
 from . import itflow_client
 from . import jobpipe_client
+from . import kinectsuite_client
 from . import mcp_server as agent_tools
 from . import models
 from . import queue as job_queue
@@ -693,19 +694,64 @@ def ui_career(request: Request):
     )
 
 
+# Reference-only roster from vendor/KinectSuite/docs/AGENT.md. KinectSuite's
+# local API has no endpoint reporting individual agent state, so this is
+# shown as documentation, not live status -- see kinectsuite_client.py.
+KINECTSUITE_AGENT_ROSTER = [
+    {"name": "Kin", "role": "Orchestrator"},
+    {"name": "Hands", "role": "Gesture / Windows / Chrome control"},
+    {"name": "Eyes", "role": "Vision / tracking"},
+    {"name": "Ledger", "role": "Scores, XP, fitness (read-only SQL)"},
+    {"name": "Builder", "role": "Sandboxed file read/write"},
+    {"name": "Pulse", "role": "Scheduled health checks"},
+]
+
+
 @app.get("/ui/lab", response_class=HTMLResponse)
 def ui_lab(request: Request):
+    if not kinectsuite_client.is_configured():
+        return templates.TemplateResponse(
+            request, "external_stub.html",
+            _ctx(
+                request, "lab",
+                page_title="Lab",
+                blurb=(
+                    "KINECTSUITE_API_URL isn't set, so there's nothing to read. "
+                    "KinectSuite (vendored in full under vendor/KinectSuite) runs "
+                    "its local HTTP API on the home PC -- set KINECTSUITE_API_URL "
+                    "to that machine's address (e.g. http://192.168.1.x:8787) and "
+                    "this screen will show its real sensor/event-bus status. That "
+                    "API is unauthenticated and LAN-only by design (see "
+                    "vendor/KinectSuite/docs/INTEGRATIONS.md), so this only works "
+                    "when qwerty-ops can actually reach the home network -- a "
+                    "local docker-compose.local.yml run, or a tunnel, not the "
+                    "open internet."
+                ),
+            ),
+        )
+    try:
+        sensor_status = kinectsuite_client.status()
+    except kinectsuite_client.KinectSuiteUnavailable as exc:
+        return templates.TemplateResponse(
+            request, "external_stub.html",
+            _ctx(
+                request, "lab",
+                page_title="Lab",
+                blurb=(
+                    f"KINECTSUITE_API_URL is set, but the request to it failed: "
+                    f"{exc}. The home PC may be off, KinectSuite may not be "
+                    f"running, or this app may not be on the same network -- "
+                    f"the API is LAN-only by design, not reachable over the "
+                    f"open internet."
+                ),
+            ),
+        )
     return templates.TemplateResponse(
-        request, "external_stub.html",
+        request, "lab.html",
         _ctx(
             request, "lab",
-            page_title="Lab",
-            blurb=(
-                "KinectSuite runs standalone on the home PC and isn't wired into "
-                "qwerty-ops' job queue or database yet. Once it exposes a status "
-                "endpoint or pushes results through scripts/home_worker.py, this "
-                "screen can show it the same way Finance shows sms_stat imports."
-            ),
+            sensor_status=sensor_status,
+            agents=KINECTSUITE_AGENT_ROSTER,
         ),
     )
 

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Qwerty Ops · Lab{% endblock %}
+{% block pagetitle %}Lab{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 20px;font-size:13px">
+  Read-only from KinectSuite's local HTTP API on the home PC (<code>KINECTSUITE_API_URL</code>).
+  Everything on this screen is either a live reading from that API or marked as reference-only --
+  nothing here is simulated.
+</p>
+
+<div class="card" style="margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <h2 class="section" style="margin:0">Home-PC status (live)</h2>
+    <span class="chip" style="background:rgba(100,255,218,0.15);color:#64ffda">Reachable</span>
+  </div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13px">
+    <div>
+      <span style="color:#8892b0">Kinect sensor</span><br>
+      <strong style="color:{{ '#64ffda' if sensor_status.sensorConnected else '#8892b0' }}">
+        {{ 'Connected' if sensor_status.sensorConnected else 'Not connected' }}
+      </strong>
+    </div>
+    <div>
+      <span style="color:#8892b0">Event bus</span><br>
+      <strong style="color:{{ '#64ffda' if sensor_status.eventBusRunning else '#8892b0' }}">
+        {{ 'Running' if sensor_status.eventBusRunning else 'Stopped' }}
+      </strong>
+    </div>
+  </div>
+  <p class="muted" style="font-size:11px;margin:12px 0 0">
+    This is everything <code>GET /api/status</code> actually reports. KinectSuite's local API
+    has no endpoint for local-model/knowledge-base/tunnel status or individual agent state --
+    those fields from the design mock aren't shown here rather than guessed at.
+  </p>
+</div>
+
+<div class="card">
+  <h2 class="section">KinectSuite agent team (reference, not live)</h2>
+  <p class="muted" style="font-size:12px;margin:0 0 14px">
+    From <code>vendor/KinectSuite/docs/AGENT.md</code> -- the local API doesn't expose per-agent
+    state today, so this is the documented roster, not a live read.
+  </p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+    {% for a in agents %}
+    <div style="background:#0e1f3d;border:1px solid #233554;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center">
+      <div style="width:10px;height:10px;border-radius:50%;background:#4d5a79;flex-shrink:0" title="not reported by the local API"></div>
+      <div><strong style="font-size:13px">{{ a.name }}</strong><div style="font-size:11px;color:#8892b0">{{ a.role }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h2 class="section">Home-lab projects</h2>
+  <p class="muted" style="font-size:13px;margin:0">
+    The design mock shows a few illustrative home-lab project cards (a Kinect fitness demo, a
+    farm sensor kit prototype, an LED status display). qwerty-ops doesn't have a way to mark a
+    <a href="/ui/projects">Projects</a> row as a personal/home-lab project rather than a client
+    one, so there's no real data to show here yet -- this section is left out rather than
+    reproducing the mock's placeholder cards as if they were real.
+  </p>
+</div>
+{% endblock %}

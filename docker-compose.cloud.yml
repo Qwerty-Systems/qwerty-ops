@@ -73,6 +73,15 @@ services:
       # (CREATE TABLE IF NOT EXISTS, WAL file) even for a read. Leave blank
       # to skip this and keep the stub.
       JOBPIPE_HOME: ${JOBPIPE_HOME:-}
+      # Lets the Lab screen (app/kinectsuite_client.py) read KinectSuite's
+      # real sensor/event-bus status from its local HTTP API on the home
+      # PC, instead of its fallback stub. That API is unauthenticated and
+      # LAN-only by design (vendor/KinectSuite/docs/INTEGRATIONS.md) -- this
+      # only works if this container can actually reach the home network
+      # (e.g. a tunnel into it), which is a bigger decision than this one
+      # env var. Leave blank to skip this and keep the stub, which is the
+      # right default for a cloud deployment with no such tunnel.
+      KINECTSUITE_API_URL: ${KINECTSUITE_API_URL:-}
     volumes:
       - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:${JOBPIPE_HOME:-/tmp/jobpipe-unused}
     ports:

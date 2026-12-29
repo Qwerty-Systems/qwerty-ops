@@ -28,7 +28,7 @@ duplicated so they stay current:
 | `qwerty-ops/` | New. Ideas, viability scoring, project/task tracking, leads, approvals, finance (sms_stat bridge), and a chat surface over a home Ollama model. FastAPI + Postgres (SQLite fallback for local dev), a Redis-backed home job queue, a dashboard, and an MCP server. | Built this session, tests passing. |
 | `itflow-bridge/` | New. A small MCP server that reads/writes your existing ITFlow instance (clients, tickets) over its REST API. | Built against ITFlow's documented `clients/read` and `tickets/create` endpoints; verify any other endpoint you add against `https://docs.itflow.org/api` for your ITFlow version first. |
 | `job-pipeline-tool/` (vendored into qwerty-ops, core only) | Job search, scoring, CV/letter drafting, approval-gated tracking. Already ships its own MCP server (`jobpipe-mcp`). | Wired for real, read-only — see "Career, for real" below. |
-| `KinectSuite/` (vendored into qwerty-ops as reference source, `vendor/KinectSuite`) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse), local HTTP API, and MCP server. | Source is in-repo; the **Lab** screen itself is still a stub — see "Both repos, published" below for why. |
+| `KinectSuite/` (vendored into qwerty-ops as reference source, `vendor/KinectSuite`) | Kinect rig + its own local agent team (Kin/Hands/Eyes/Ledger/Builder/Pulse), local HTTP API, and MCP server. | Wired for real, read-only, thinner than the mock — see "Lab, for real" below. |
 | `sms_stat` (yours, not touched) | Flutter app, Android-only, parses M-Pesa SMS into transaction analytics. | Bridged via its own CSV export — see "Using qwerty-ops day to day". Matches the **Finance** screen in the design. |
 
 ITFlow itself keeps doing what it already does (clients, billing, tickets,
@@ -338,25 +338,34 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
     Python image); `job-pipeline-tool`'s core package is still the one
     actually `pip install -e`'d by the Dockerfile.
 
-    **Lab** is still the honest stub, though — reading KinectSuite's
-    source turned up more than I'd guessed at: it does run a small local
-    HTTP API (`docs/INTEGRATIONS.md` → `GET http://localhost:8787/api/status`,
-    unauthenticated, LAN-only by design) and an MCP server, but
-    `/api/status` only reports `{sensorConnected, eventBusRunning}` — not
-    the agent team's own live state (Kin/Hands/Eyes/Ledger/Builder/Pulse),
-    which `Lab.dc.html`'s mock actually shows. Wiring Lab for real means
-    picking one of: show only that thinner, real sensor-status card
-    (honest, but doesn't match the mock); add a small status endpoint to
-    KinectSuite itself that reports per-agent state; or decide how (if at
-    all) a cloud-hosted qwerty-ops should reach a LAN-only API on your home
-    PC (a tunnel, same as Cloudflare does for everything else here) versus
-    this only ever working from the local compose file. Worth a decision
-    before building it, not a guess.
+    Reading KinectSuite's source turned up more than I'd guessed at: it
+    does run a small local HTTP API (`docs/INTEGRATIONS.md` →
+    `GET http://localhost:8787/api/status`, unauthenticated, LAN-only by
+    design) and an MCP server, but `/api/status` only reports
+    `{sensorConnected, eventBusRunning}` — not the agent team's own live
+    state (Kin/Hands/Eyes/Ledger/Builder/Pulse), which `Lab.dc.html`'s mock
+    actually shows. See entry 13 below for how Lab ended up wired given
+    that gap.
+
+13. **Lab, for real (the thin version)** — `app/kinectsuite_client.py` reads
+    the one thing KinectSuite's local API actually exposes:
+    `GET {KINECTSUITE_API_URL}/api/status` → `{sensorConnected,
+    eventBusRunning}`, read-only, same degrade-honestly pattern as Clients
+    and Career. The **Lab** screen (`/ui/lab`) shows that as a live status
+    card, plus the agent-team roster (Kin/Hands/Eyes/Ledger/Builder/Pulse)
+    from `vendor/KinectSuite/docs/AGENT.md` — explicitly labeled as
+    reference, not live, since the API has no per-agent endpoint. The
+    design mock's three illustrative home-lab project cards aren't shown:
+    qwerty-ops has no way to mark a `Projects` row as personal/home-lab
+    rather than client work, so there's no real data behind them. Leave
+    `KINECTSUITE_API_URL` blank (the right default for a cloud deployment
+    with no tunnel into the home network) and it falls back to an honest
+    stub.
 
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 62 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 64 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

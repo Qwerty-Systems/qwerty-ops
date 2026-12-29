@@ -147,6 +147,58 @@ def test_career_page_shows_real_jobpipe_data_when_configured(seeded):
         os.environ.pop("JOBPIPE_HOME", None)
 
 
+def test_lab_page_falls_back_honestly_when_kinectsuite_is_not_configured(seeded):
+    """KINECTSUITE_API_URL is unset in the test environment -- same
+    honest-stub rule as Clients/ITFlow and Career/jobpipe."""
+    client, _idea, _project = seeded
+    os.environ.pop("KINECTSUITE_API_URL", None)
+    resp = client.get("/ui/lab")
+    assert resp.status_code == 200
+    assert "KINECTSUITE_API_URL" in resp.text
+
+
+def test_lab_page_shows_real_status_when_kinectsuite_is_configured(seeded):
+    """Point KINECTSUITE_API_URL at a tiny local HTTP server standing in
+    for KinectSuite's real /api/status endpoint and confirm the Lab
+    screen reads it for real, rather than only ever exercising the stub
+    path. Uses the stdlib's http.server (no mocking library in this
+    project) so the request actually goes over the network, same as it
+    would to the real KinectSuite API."""
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    client, _idea, _project = seeded
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            assert self.path == "/api/status"
+            body = json.dumps({"sensorConnected": True, "eventBusRunning": True}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):  # quiet test output
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), _Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    os.environ["KINECTSUITE_API_URL"] = f"http://127.0.0.1:{server.server_port}"
+    try:
+        resp = client.get("/ui/lab")
+        assert resp.status_code == 200
+        assert "Connected" in resp.text
+        assert "Running" in resp.text
+        assert "Kin" in resp.text and "Pulse" in resp.text
+    finally:
+        os.environ.pop("KINECTSUITE_API_URL", None)
+        server.shutdown()
+        thread.join(timeout=2)
+
+
 # ----------------------------------------------------------- login flow ----
 
 @pytest.fixture

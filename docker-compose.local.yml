@@ -74,6 +74,11 @@ services:
       # bind-mounted to itself so the path matches on both sides. Leave
       # blank to see its fallback stub instead.
       JOBPIPE_HOME: ${JOBPIPE_HOME:-}
+      # Read-only KinectSuite status for the Lab screen -- point this at
+      # your home PC's KinectSuite API (e.g. http://192.168.1.x:8787), same
+      # network this compose file is meant to run on. Leave blank to see
+      # its fallback stub instead.
+      KINECTSUITE_API_URL: ${KINECTSUITE_API_URL:-}
     volumes:
       - ${JOBPIPE_HOME:-/tmp/jobpipe-unused}:${JOBPIPE_HOME:-/tmp/jobpipe-unused}
     ports:
