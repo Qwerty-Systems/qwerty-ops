@@ -73,3 +73,28 @@ def test_leads_lifecycle():
     refreshed = models.get_lead(lead["id"])
     assert refreshed["status"] == "Won"
     assert refreshed["itflow_client_id"] == "itflow-123"
+
+
+def test_notes_are_freestanding_and_listed_newest_first():
+    older = models.create_note("First note", "body one")
+    newer = models.create_note("Second note", "body two")
+    notes = models.list_notes()
+    ids = [n["id"] for n in notes]
+    assert ids.index(newer["id"]) < ids.index(older["id"])
+    assert models.get_note(older["id"])["body"] == "body one"
+
+
+def test_time_entries_roll_up_to_task_and_project():
+    project = models.create_project(name="Time tracking check")
+    task = models.add_task(project["id"], "Build the thing")
+    models.log_time(task["id"], 30, note="morning session")
+    models.log_time(task["id"], 45)
+
+    entries = models.list_time_entries(task["id"])
+    assert len(entries) == 2
+    assert models.task_time_total_minutes(task["id"]) == 75
+    assert models.project_time_total_minutes(project["id"]) == 75
+
+    full = models.get_project(project["id"])
+    assert full["time_minutes"] == 75
+    assert full["tasks"][0]["time_minutes"] == 75

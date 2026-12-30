@@ -105,6 +105,40 @@ def test_capture_idea_creates_a_real_idea(client):
     assert any(i["title"] == "Captured from phone" for i in ideas)
 
 
+def test_capture_note_creates_a_real_note_and_lists_it(client):
+    resp = client.post("/notes", json={"title": "Idea for the interview", "body": "mention the Daraja work"})
+    assert resp.status_code == 200
+    notes = client.get("/notes").json()
+    assert any(n["title"] == "Idea for the interview" for n in notes)
+
+    page = client.get("/ui/notes")
+    assert page.status_code == 200
+    assert "Idea for the interview" in page.text
+    assert "mention the Daraja work" in page.text
+
+
+def test_capture_page_offers_a_real_note_form_not_a_disabled_button(client):
+    resp = client.get("/ui/capture")
+    assert resp.status_code == 200
+    assert 'id="capture-note"' in resp.text
+    assert 'data-kind="note" disabled' not in resp.text
+
+
+def test_logging_time_against_a_task_rolls_up_on_the_project_page(seeded):
+    client, _idea, project = seeded
+    task_id = project["tasks"][0]["id"] if project.get("tasks") else None
+    if not task_id:
+        task_id = client.post(f"/projects/{project['id']}/tasks", json={"title": "Ship it"}).json()["id"]
+
+    resp = client.post(f"/tasks/{task_id}/time", json={"minutes": 90, "note": "deploy + smoke test"})
+    assert resp.status_code == 200
+    assert resp.json()["minutes"] == 90
+
+    page = client.get(f"/ui/projects/{project['id']}")
+    assert page.status_code == 200
+    assert "1.5h logged" in page.text
+
+
 def test_clients_page_falls_back_honestly_when_itflow_is_not_configured(seeded):
     """ITFLOW_BASE_URL/ITFLOW_API_KEY are unset in the test environment --
     the Clients screen should say so plainly rather than pretending to

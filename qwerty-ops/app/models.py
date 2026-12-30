@@ -145,6 +145,23 @@ CREATE TABLE IF NOT EXISTS finance_transactions (
     created_at DOUBLE PRECISION
 );
 
+CREATE TABLE IF NOT EXISTS notes (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT,
+    created_at DOUBLE PRECISION,
+    updated_at DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS time_entries (
+    id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    minutes DOUBLE PRECISION NOT NULL,
+    note TEXT,
+    logged_at DOUBLE PRECISION,
+    created_at DOUBLE PRECISION
+);
+
 CREATE TABLE IF NOT EXISTS conversations (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL DEFAULT '',
@@ -406,7 +423,10 @@ def get_project(project_id: str) -> Optional[dict]:
             text("SELECT * FROM tasks WHERE project_id=:id ORDER BY created_at"),
             {"id": project_id},
         ))
-        return row
+    for t in row["tasks"]:
+        t["time_minutes"] = task_time_total_minutes(t["id"])
+    row["time_minutes"] = project_time_total_minutes(project_id)
+    return row
 
 
 def list_projects(status: Optional[str] = None) -> list[dict]:
@@ -509,6 +529,83 @@ def set_lead_status(lead_id: str, status: str, itflow_client_id: str = "") -> Op
                       {"status": status, "updated_at": now(), "id": lead_id})
     log("lead", lead_id, "status", status)
     return get_lead(lead_id)
+
+
+# ---------------------------------------------------------------- notes ----
+# The freestanding-note model Capture.dc.html's "Note" kind needed -- see
+# app/templates/capture.html, which used to disable that button with "no
+# freestanding-note model yet".
+
+def create_note(title: str, body: str = "") -> dict:
+    nid = new_id("note")
+    t = now()
+    with ENGINE.begin() as c:
+        c.execute(
+            text("INSERT INTO notes (id, title, body, created_at, updated_at) "
+                 "VALUES (:id, :title, :body, :created_at, :updated_at)"),
+            {"id": nid, "title": title, "body": body, "created_at": t, "updated_at": t},
+        )
+    log("note", nid, "created", title)
+    return get_note(nid)
+
+
+def get_note(note_id: str) -> Optional[dict]:
+    with ENGINE.connect() as c:
+        return _row(c.execute(text("SELECT * FROM notes WHERE id=:id"), {"id": note_id}))
+
+
+def list_notes() -> list[dict]:
+    with ENGINE.connect() as c:
+        return _rows(c.execute(text("SELECT * FROM notes ORDER BY updated_at DESC")))
+
+
+# --------------------------------------------------------- time entries ----
+# Manual time log against a task -- the honest equivalent Capture.dc.html's
+# "Time" kind pointed to instead of a real time-tracking model (there's
+# still no start/stop timer, just a logged amount, same as jotting it down
+# after the fact).
+
+def log_time(task_id: str, minutes: float, note: str = "") -> dict:
+    eid = new_id("time")
+    t = now()
+    with ENGINE.begin() as c:
+        c.execute(
+            text("INSERT INTO time_entries (id, task_id, minutes, note, logged_at, created_at) "
+                 "VALUES (:id, :task_id, :minutes, :note, :logged_at, :created_at)"),
+            {"id": eid, "task_id": task_id, "minutes": minutes, "note": note,
+             "logged_at": t, "created_at": t},
+        )
+    log("time_entry", eid, "logged", f"{minutes}m on task {task_id}")
+    with ENGINE.connect() as c:
+        return _row(c.execute(text("SELECT * FROM time_entries WHERE id=:id"), {"id": eid}))
+
+
+def list_time_entries(task_id: str) -> list[dict]:
+    with ENGINE.connect() as c:
+        return _rows(c.execute(
+            text("SELECT * FROM time_entries WHERE task_id=:task_id ORDER BY logged_at DESC"),
+            {"task_id": task_id},
+        ))
+
+
+def task_time_total_minutes(task_id: str) -> float:
+    with ENGINE.connect() as c:
+        row = _row(c.execute(
+            text("SELECT COALESCE(SUM(minutes), 0) AS total FROM time_entries WHERE task_id=:task_id"),
+            {"task_id": task_id},
+        ))
+    return row["total"] if row else 0.0
+
+
+def project_time_total_minutes(project_id: str) -> float:
+    with ENGINE.connect() as c:
+        row = _row(c.execute(
+            text("""SELECT COALESCE(SUM(te.minutes), 0) AS total
+                     FROM time_entries te JOIN tasks t ON t.id = te.task_id
+                     WHERE t.project_id=:project_id"""),
+            {"project_id": project_id},
+        ))
+    return row["total"] if row else 0.0
 
 
 def digest() -> dict:

@@ -190,6 +190,16 @@ class StatusIn(BaseModel):
     note: str = ""
 
 
+class NoteIn(BaseModel):
+    title: str
+    body: str = ""
+
+
+class TimeEntryIn(BaseModel):
+    minutes: float
+    note: str = ""
+
+
 class JobIn(BaseModel):
     kind: str
     args: dict = {}
@@ -301,6 +311,32 @@ def api_add_task(project_id: str, task: TaskIn):
 def api_task_status(task_id: str, body: StatusIn):
     models.set_task_status(task_id, body.status)
     return {"ok": True}
+
+
+@app.post("/tasks/{task_id}/time")
+def api_log_time(task_id: str, body: TimeEntryIn):
+    if not models.get_task(task_id):
+        raise HTTPException(404, "task not found")
+    return models.log_time(task_id, body.minutes, body.note)
+
+
+@app.get("/tasks/{task_id}/time")
+def api_list_time(task_id: str):
+    if not models.get_task(task_id):
+        raise HTTPException(404, "task not found")
+    return models.list_time_entries(task_id)
+
+
+# ---------------------------------------------------------------- notes ----
+
+@app.post("/notes")
+def api_create_note(note: NoteIn):
+    return models.create_note(note.title, note.body)
+
+
+@app.get("/notes")
+def api_list_notes():
+    return models.list_notes()
 
 
 # ---------------------------------------------------------------- leads ----
@@ -644,6 +680,13 @@ def ui_clients(request: Request):
 @app.get("/ui/capture", response_class=HTMLResponse)
 def ui_capture(request: Request):
     return templates.TemplateResponse(request, "capture.html", _ctx(request, "capture"))
+
+
+@app.get("/ui/notes", response_class=HTMLResponse)
+def ui_notes(request: Request):
+    return templates.TemplateResponse(
+        request, "notes.html", _ctx(request, "capture", notes=models.list_notes()),
+    )
 
 
 @app.get("/ui/career", response_class=HTMLResponse)

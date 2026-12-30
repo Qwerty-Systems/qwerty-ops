@@ -362,10 +362,23 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
     with no tunnel into the home network) and it falls back to an honest
     stub.
 
+14. **Notes and time entries, closing two gaps Capture already flagged** —
+    `Capture.dc.html`'s mock always had four kinds (Idea/Lead/Time/Note);
+    this app only ever backed two. Added real models for both of the
+    other two, not fabricated stand-ins: `notes` (freestanding, no linked
+    idea/project — the Capture screen's "Note" kind is now a real form,
+    saving to a new `/ui/notes` list) and `time_entries` (a manual log
+    against a task — `minutes` + optional `note`, no start/stop timer,
+    rolled up per-task and per-project on the **Projects** detail page).
+    "Time" stays disabled on Capture itself (there's still no task picker
+    on that quick-add screen), but its explanation changed from "no model
+    yet" to "it's real now, just not reachable from here — open a
+    project's task list instead," which is what actually happens.
+
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 64 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 69 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 
