@@ -19,13 +19,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import chat
 from . import finance
+from . import idea_pdf
 from . import itflow_client
 from . import jobpipe_client
 from . import kinectsuite_client
@@ -195,6 +196,10 @@ class NoteIn(BaseModel):
     body: str = ""
 
 
+class CategoryIn(BaseModel):
+    category: str
+
+
 class TimeEntryIn(BaseModel):
     minutes: float
     note: str = ""
@@ -270,6 +275,27 @@ def api_promote_idea(idea_id: str, client_name: str = ""):
     if not project:
         raise HTTPException(404, "idea not found")
     return project
+
+
+@app.get("/ideas/{idea_id}/export.pdf")
+def api_export_idea_pdf(idea_id: str):
+    """IdeaDetail.dc.html's "Export one-pager (PDF)" button -- built only
+    from the idea's own real fields and the same viability breakdown the
+    live page shows, nothing invented."""
+    idea = models.get_idea(idea_id)
+    if not idea:
+        raise HTTPException(404, "idea not found")
+    pdf_bytes = idea_pdf.build_one_pager(idea, _idea_breakdown(idea))
+    # ASCII only -- Content-Disposition's filename is a latin-1 header in
+    # Starlette (RFC 6266's filename* extension for non-ASCII names isn't
+    # used here), so anything outside ASCII (isalnum() alone still passes
+    # e.g. CJK text through, since those are "alphanumeric" to Python)
+    # would otherwise crash the response outright.
+    safe_title = "".join(c for c in idea["title"] if c.isascii() and (c.isalnum() or c in " -_")).strip()[:60] or "idea"
+    return Response(
+        pdf_bytes, media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_title}.pdf"'},
+    )
 
 
 # ------------------------------------------------------------ projects -----
@@ -391,8 +417,8 @@ def api_finance_get_transaction(txn_id: str):
 
 
 @app.post("/finance/transactions/{txn_id}/category")
-def api_finance_set_category(txn_id: str, category: str):
-    txn = finance.set_transaction_category(txn_id, category)
+def api_finance_set_category(txn_id: str, body: CategoryIn):
+    txn = finance.set_transaction_category(txn_id, body.category)
     if not txn:
         raise HTTPException(404, "transaction not found")
     return txn
@@ -807,6 +833,7 @@ def ui_finance(request: Request):
             request, "finance",
             summary=finance.summary(),
             transactions=finance.list_transactions(limit=25),
+            categories=finance.CATEGORIES,
         ),
     )
 

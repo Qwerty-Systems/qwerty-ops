@@ -139,6 +139,88 @@ def test_logging_time_against_a_task_rolls_up_on_the_project_page(seeded):
     assert "1.5h logged" in page.text
 
 
+def test_idea_pdf_export_is_a_real_pdf(seeded):
+    client, idea, _project = seeded
+    resp = client.get(f"/ideas/{idea['id']}/export.pdf")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "application/pdf"
+    assert resp.content.startswith(b"%PDF")
+    assert len(resp.content) > 500  # a real rendered page, not an empty/near-empty document
+    assert b"/Count 1" in resp.content  # a one-pager stays one page (regression: the footer used to spill a near-empty page 2)
+
+
+def test_idea_pdf_export_404s_for_unknown_id(client):
+    assert client.get("/ideas/nope/export.pdf").status_code == 404
+
+
+def test_idea_pdf_export_survives_non_latin1_text(client):
+    """Titles/notes are free text -- curly quotes, emoji, non-Latin
+    scripts would otherwise crash PDF generation outright (core Helvetica
+    is latin-1 only). The export should degrade the unsupported
+    characters, not fail."""
+    idea = client.post("/ideas", json={
+        "title": "M-Pesa \u201cexpress\u201d \u2014 \u5c0f\u7a0b\u5e8f \U0001F680",
+        "notes": "emoji test \U0001F4B8",
+    }).json()
+    resp = client.get(f"/ideas/{idea['id']}/export.pdf")
+    assert resp.status_code == 200
+    assert resp.content.startswith(b"%PDF")
+
+
+def test_idea_detail_offers_export_and_approval_flag_when_pursuable(seeded):
+    client, idea, _project = seeded
+    page = client.get(f"/ui/ideas/{idea['id']}")
+    assert page.status_code == 200
+    assert f"/ideas/{idea['id']}/export.pdf" in page.text
+    assert 'id="flag-for-approval"' in page.text
+
+
+def test_promoting_an_idea_via_the_approvals_queue_applies_on_approve(seeded):
+    """Mirrors exactly what idea_detail.html's "Flag for approval queue
+    first" checkbox does in the browser: POST /approvals with
+    apply_fn=promote_idea_to_project instead of calling /ideas/{id}/promote
+    directly, then approving it should be what actually creates the
+    project."""
+    client, idea, _project = seeded
+    approval = client.post("/approvals", json={
+        "kind": "promote_idea", "entity": "idea", "entity_id": idea["id"],
+        "summary": f"Promote \"{idea['title']}\" to a project",
+        "diff": "status: Pursue -> Promoted; creates a new project from this idea",
+        "apply_fn": "promote_idea_to_project",
+        "apply_args": {"idea_id": idea["id"]},
+    }).json()
+    assert approval["status"] == "pending"
+
+    # Not applied yet -- the idea shouldn't be Promoted until approved.
+    still_pending_idea = client.get(f"/ideas/{idea['id']}").json()
+    assert still_pending_idea["status"] != "Promoted"
+
+    decided = client.post(f"/approvals/{approval['id']}/decide", json={"decision": "approve"}).json()
+    assert decided["status"] == "applied"
+    promoted_idea = client.get(f"/ideas/{idea['id']}").json()
+    assert promoted_idea["status"] == "Promoted"
+
+
+def test_finance_category_is_editable_from_the_ui(seeded):
+    client, _idea, _project = seeded
+    client.post("/finance/import", content=(
+        "Date,Time,Code,Type,Amount,Fee,BalanceAfter,Counterparty,AccountOrPhone,SenderAddress,RawMessage\n"
+        "2026-01-05,09:00,ABC123XYZ,Paybill,1500,0,5000,KPLC,,,"
+    ), headers={"Content-Type": "text/csv"})
+    txn = client.get("/finance/transactions").json()[0]
+    assert txn["category"] == "Paybill"
+
+    page = client.get("/ui/finance")
+    assert 'value="Paybill" selected' in page.text
+
+    resp = client.post(f"/finance/transactions/{txn['id']}/category", json={"category": "Business Expense"})
+    assert resp.status_code == 200
+    assert resp.json()["category"] == "Business Expense"
+
+    page2 = client.get("/ui/finance")
+    assert 'value="Business Expense" selected' in page2.text
+
+
 def test_clients_page_falls_back_honestly_when_itflow_is_not_configured(seeded):
     """ITFLOW_BASE_URL/ITFLOW_API_KEY are unset in the test environment --
     the Clients screen should say so plainly rather than pretending to

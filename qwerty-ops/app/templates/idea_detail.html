@@ -14,7 +14,11 @@
   </div>
   <div style="display:flex;flex-direction:column;gap:6px;align-self:center">
     {% if idea.viability_verdict == "Pursue" and idea.status != "Promoted" %}
-    <button type="button" class="btn" onclick="qoApiAndReload('/ideas/{{ idea.id }}/promote?client_name=', null)">Promote to project</button>
+    <button type="button" class="btn" onclick="qoPromoteIdea('{{ idea.id }}', {{ idea.title|tojson }})">Promote to project</button>
+    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#8892b0">
+      <input type="checkbox" id="flag-for-approval">
+      Flag for approval queue first
+    </label>
     {% endif %}
     <select onchange="if (this.value) qoApiAndReload('/ideas/{{ idea.id }}/status', {status: this.value})" class="btn-ghost">
       <option value="">Change status…</option>
@@ -49,6 +53,7 @@
     <div class="statrow"><span>Year 1 revenue</span><span style="font-weight:600">{{ "KES {:,.0f}".format(idea.est_revenue_year1_kes) if idea.est_revenue_year1_kes else "—" }}</span></div>
     <div class="statrow"><span>Est. effort</span><span style="font-weight:600">{{ (idea.est_effort_days|string + " days") if idea.est_effort_days else "—" }}</span></div>
     <div class="statrow"><span>Target client type</span><span style="font-weight:600">{{ idea.target_client_type or "—" }}</span></div>
+    <a href="/ideas/{{ idea.id }}/export.pdf" class="btn-ghost" style="margin-top:14px;width:100%;text-align:center;display:block;box-sizing:border-box">Export one-pager (PDF)</a>
   </div>
 </div>
 
@@ -56,4 +61,29 @@
   <h2 class="section">Notes</h2>
   <p style="margin:0;font-size:13px;color:#c3cbdc;line-height:1.6">{{ idea.notes or "No notes." }}</p>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function qoPromoteIdea(ideaId, ideaTitle) {
+  const flagged = document.getElementById("flag-for-approval");
+  if (flagged && flagged.checked) {
+    // Matches IdeaDetail.dc.html's "Flag for approval queue before
+    // promoting" checkbox -- goes through the same approvals queue the
+    // Agent's own MCP tools use (promote_idea_to_project is already a
+    // registered apply_fn), rather than applying immediately.
+    await qoApi("/approvals", {
+      kind: "promote_idea",
+      entity: "idea",
+      entity_id: ideaId,
+      summary: `Promote "${ideaTitle}" to a project`,
+      diff: "status: Pursue -> Promoted; creates a new project from this idea",
+      apply_fn: "promote_idea_to_project",
+      apply_args: {idea_id: ideaId},
+    });
+    window.location.href = "/ui/approvals?ok=Promotion+sent+for+approval";
+    return;
+  }
+  await qoApiAndReload(`/ideas/${ideaId}/promote?client_name=`, null);
+}
+</script>
 {% endblock %}

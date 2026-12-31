@@ -375,10 +375,40 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
     yet" to "it's real now, just not reachable from here — open a
     project's task list instead," which is what actually happens.
 
+15. **Three more mock-vs-real gaps closed on an audit pass** —
+
+    - **Idea one-pager export** — `IdeaDetail.dc.html` always had an
+      "Export one-pager (PDF)" button with nothing behind it.
+      `app/idea_pdf.py` (new `fpdf2` dependency) now renders a real
+      one-page PDF from the idea's own fields and the same viability
+      breakdown the live page shows — no invented figures (no
+      "break-even" estimate, no "partner share": the mock had both, the
+      live page already dropped them, so the PDF does too). Free text
+      (title/notes/description) is sanitized for core Helvetica's
+      latin-1-only character set rather than crashing the export on an
+      emoji or a curly quote.
+    - **Flag for approval before promoting** — `IdeaDetail.dc.html`'s
+      checkbox next to "Promote to project" had no backing logic; it now
+      routes through the existing Approvals queue (`promote_idea_to_project`
+      was already a registered `apply_fn` for the Agent's own MCP tools,
+      just never reachable from this button) instead of applying
+      immediately, when checked.
+    - **Editable transaction category** — `set_transaction_category`
+      existed in `app/finance.py` with no UI ever calling it; the
+      category chip on **Finance** is now a real dropdown, immediately
+      persisted.
+
+    6 new tests (75 total) and visual verification with Playwright for
+    all three. One real bug found and fixed along the way: the PDF
+    export's `Content-Disposition` filename crashed outright on a
+    non-ASCII idea title (CJK text counts as "alphanumeric" to Python's
+    `str.isalnum()`, so the old filter let it through into a header that
+    only accepts latin-1) — narrowed to ASCII-only.
+
 ## Tests
 
 ```bash
-cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 69 tests
+cd qwerty-ops && pip install -e ".[dev]" 2>/dev/null; pip install pytest && pytest   # 75 tests
 cd ../itflow-bridge && pip install -r requirements.txt pytest && pytest -q            # 3 tests, mocked HTTP
 ```
 

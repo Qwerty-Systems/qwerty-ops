@@ -47,6 +47,11 @@ TYPE_MAP: dict[str, tuple[str, str]] = {
     "Other": ("other", "Uncategorized"),
 }
 
+# Every category a transaction can actually be re-filed under from the
+# Finance screen -- the same set TYPE_MAP ever assigns, so re-categorizing
+# never introduces a category sms_stat itself wouldn't recognize.
+CATEGORIES = sorted({v[1] for v in TYPE_MAP.values()})
+
 
 def _parse_amount(value: str) -> Optional[float]:
     value = (value or "").strip()
