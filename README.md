@@ -405,6 +405,26 @@ crontab -e   # paste in scripts/crontab.example (adjust the path), runs nightly 
     `str.isalnum()`, so the old filter let it through into a header that
     only accepts latin-1) — narrowed to ASCII-only.
 
+16. **Seeded ideas to start from** — `scripts/seed_ideas.py` gives the
+    **Ideas** board two starting points instead of an empty table on a
+    fresh deploy: Kasi and Niajiri, both real concepts Cornelius has
+    already named/branded (not invented filler) — what's *not* real is
+    the effort/cost/revenue and the 1-10 fit scores, which nobody has
+    assessed yet, so every seed idea is left at the neutral default
+    (fit scores `5`, cost/revenue/effort blank) and says so explicitly
+    in its own `notes` field ("seed estimate — edit before trusting the
+    verdict"), scoring a neutral 50 / "Explore further" rather than a
+    fabricated "Pursue". Already-active business projects (SakaTaka,
+    TarakiPro, the obituary platform, Nifunze, Digital Sacco) were
+    deliberately left out of the seed set — they're shipped work, not
+    ideas still being evaluated, and seeding them here would misstate
+    their actual status. Safe to re-run: skips any title already in the
+    table. Run it once after a fresh deploy:
+
+    ```
+    cd qwerty-ops && python3 scripts/seed_ideas.py
+    ```
+
 ## Tests
 
 ```bash
